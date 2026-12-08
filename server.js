@@ -416,6 +416,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   const d = db();
-  console.log(`Coach radi na http://localhost:${PORT}  (trener PIN: ${d.settings.trainerPin})`);
+  console.log(`Coach radi na http://localhost:${PORT}${d.settings.trainerPin === '1234' ? '  (trener PIN: 1234 – promijeni ga u Postavkama)' : ''}`);
   console.log(`Primjer klijentskog linka: http://localhost:${PORT}/c/${d.clients[0]?.token}`);
 });
