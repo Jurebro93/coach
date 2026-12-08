@@ -30,7 +30,6 @@ function renderLogin() {
     <form class="card" id="loginForm">
       <label>PIN trenera<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" autofocus required></label>
       <button class="primary" style="width:100%;justify-content:center">Prijava</button>
-      <p class="muted small" style="margin:10px 0 0">Demo PIN: 1234</p>
     </form></div>`;
   $('#loginForm').onsubmit = guard(async (e) => {
     e.preventDefault();
