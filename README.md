@@ -13,6 +13,18 @@ Nema vanjskih ovisnosti (Node ≥ 20, bez `npm install`). Podaci se spremaju u `
 pri prvom pokretanju generiraju se demo podaci (8 klijenata, 6 tjedana povijesti). U konzoli
 servera ispisuje se primjer klijentskog linka.
 
+**Javna probna verzija:** https://coach-1976.onrender.com · priručnik: https://coach-1976.onrender.com/vodic
+
+U aplikaciji je **🎓 Vodič** (dolje desno): 22 zadatka u obliku chata koji vode kroz sve
+funkcije i sami se označe kad ih napraviš – uključujući zadatke „očima klijenta”.
+
+### Objava (Render)
+- `render.yaml` je Blueprint: besplatni web servis + besplatni Postgres (`DATABASE_URL` se spaja automatski).
+- Bez `DATABASE_URL` podaci idu u `data/db.json`; s njim u Postgres (tablica `coach_state`), pa preživljavaju restart.
+- Besplatni servis se uspava nakon ~15 min neaktivnosti; prvo otvaranje nakon toga traje ~1 min.
+- Besplatna Render baza **istječe nakon 30 dana** – prije toga je treba prebaciti na plaćeni plan ili izvesti podatke.
+- PIN se mijenja u Postavkama; `TRAINER_PIN` vrijedi samo pri prvom pokretanju (prazna baza).
+
 ---
 
 ## 1. Istraživanje
