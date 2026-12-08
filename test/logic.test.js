@@ -137,3 +137,48 @@ test('demo podaci i statistika se izračunavaju bez grešaka', () => {
   assert.ok(st.insights.length > 0);
   assert.equal(st.clients.length, 8);
 });
+
+test('paket: treninzi u paketu se ne naplaćuju pojedinačno, prati se potrošnja', () => {
+  const db = freshDb();
+  db.settings.packages = [{ id: 'p4', name: 'Paket 4', sessions: 4, price: 100, validDays: 30 }];
+  const today = dateOf(nowLocal());
+  const start = addDays(today, -5);
+  L.assignPackage(db, 'a', { packageId: 'p4', start });
+  for (let i = 1; i <= 3; i++) L.makeSession(db, { clientId: 'a', start: `${addDays(today, -i)}T10:00`, status: 'completed' });
+  const pkg = L.activePackage(db, 'a');
+  assert.deepEqual(L.packageUsage(db, pkg), { used: 3, planned: 0, left: 1 });
+  // naplaćeno = samo cijena paketa, ne 3 × 30
+  assert.equal(L.balanceOf(db, 'a').charged, 100);
+  db.payments.push({ clientId: 'a', amount: 100 });
+  const np = L.nextPayment(db, 'a');
+  assert.equal(np.mode, 'package');
+  assert.equal(np.amount, 100);
+  // 5. trening izvan paketa naplaćuje se po osobnoj cijeni
+  L.makeSession(db, { clientId: 'a', start: `${today}T07:00`, status: 'completed' });
+  L.makeSession(db, { clientId: 'a', start: `${addDays(today, -4)}T07:00`, status: 'completed' });
+  assert.equal(L.balanceOf(db, 'a').charged, 130);
+});
+
+test('zahtjev za paket: klijent traži, trener potvrđuje s prilagođenom cijenom', () => {
+  const db = freshDb();
+  db.settings.packages = [{ id: 'p8', name: 'Paket 8', sessions: 8, price: 220, validDays: 35 }];
+  const p = L.requestPackage(db, 'a', 'p8');
+  assert.equal(p.status, 'requested');
+  assert.throws(() => L.requestPackage(db, 'a', 'p8'), /čeka potvrdu/);
+  assert.ok(db.notifications.some((n) => n.to === 'trainer' && /Paket 8/.test(n.text)));
+  L.resolvePackage(db, p, { action: 'accept', price: 200 });
+  assert.equal(p.status, 'active');
+  assert.equal(p.price, 200);
+  assert.equal(L.activePackage(db, 'a').id, p.id);
+  // osobna cijena: paket ne smije biti skuplji od pojedinačnih treninga
+  assert.equal(L.priceForClient(db, { price: 25 }, db.settings.packages[0]), 200);
+});
+
+test('sljedeća uplata po treningu: dan uplate klijenta i zakazani treninzi do tada', () => {
+  const db = freshDb();
+  db.clients[0].paymentDay = 28;
+  const np = L.nextPayment(db, 'a');
+  assert.equal(np.mode, 'per_session');
+  assert.equal(np.date.slice(8), '28');
+  assert.ok(np.date >= dateOf(nowLocal()));
+});

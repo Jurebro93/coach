@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createStore, newId, newToken } from './lib/store.js';
-import { seed } from './lib/seed.js';
+import { seed, defaultLanding } from './lib/seed.js';
 import { buildCalendar } from './lib/ics.js';
 import { addDays, dateOf, weekStart } from './lib/time.js';
 import * as L from './lib/logic.js';
@@ -47,9 +47,48 @@ const isDateTime = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const check = (cond, msg) => { if (!cond) throw new L.AppError(msg); };
 
-// ---------- javno: naslovna stranica ----------
-// Naslovna ne otkriva ništa: ni klijente ni ulaz za trenera. Svatko ulazi samo preko svog tajnog linka.
-route('GET', '/api/public', (req, res) => json(res, 200, { trainerName: db().settings.trainerName }));
+// ---------- javno: web stranica (landing) ----------
+// Javno je samo ono što trener sam upiše za stranicu, paketi i odobrene recenzije.
+// Nikakvi podaci o klijentima, terminima ni linkovi.
+const str = (v, max) => String(v ?? '').trim().slice(0, max);
+const landingOf = (st) => ({ ...defaultLanding(), ...(st.landing || {}) });
+const shortName = (name) => { const [f, l] = String(name).trim().split(/\s+/); return l ? `${f} ${l[0]}.` : f; };
+
+route('GET', '/api/public', (req, res) => {
+  const d = db();
+  const st = d.settings;
+  json(res, 200, {
+    trainerName: st.trainerName,
+    landing: landingOf(st),
+    packages: (st.packages || []).map(({ name, sessions, price, validDays }) => ({ name, sessions, price, validDays })),
+    rules: { lateCancelHours: st.lateCancelHours, lateCancelChargePct: st.lateCancelChargePct },
+    reviews: (d.reviews || []).filter((r) => r.status === 'approved')
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12)
+      .map((r) => ({ name: r.name, rating: r.rating, text: r.text, date: r.createdAt.slice(0, 10) })),
+  });
+});
+
+// Upit potencijalnog klijenta s web stranice
+const leadHits = new Map(); // ip → [vremena]
+route('POST', '/api/leads', async (req, res, p, b) => {
+  if (b.website) return json(res, 201, { ok: true }); // zamka za botove
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const t = Date.now();
+  const hits = (leadHits.get(ip) || []).filter((x) => t - x < 3600e3);
+  check(hits.length < 5, 'Previše upita – pokušaj kasnije ili se javi izravno');
+  const lead = { name: str(b.name, 80), contact: str(b.contact, 60), goal: str(b.goal, 200), times: str(b.times, 200), message: str(b.message, 1000) };
+  check(lead.name.length >= 2, 'Upiši ime');
+  check(lead.contact.length >= 6, 'Upiši broj mobitela ili e-mail');
+  const d = db();
+  d.leads ||= [];
+  check(d.leads.filter((l) => l.status === 'new').length < 300, 'Trenutno nije moguće poslati upit');
+  hits.push(t); leadHits.set(ip, hits);
+  Object.assign(lead, { id: newId(), status: 'new', createdAt: L.now(d) });
+  d.leads.push(lead);
+  L.notify(d, 'trainer', `Novi upit s web stranice: ${lead.name} (${lead.contact})`, { leadId: lead.id });
+  store.save();
+  json(res, 201, { ok: true });
+});
 
 // ---------- prijedlozi (feedback) ----------
 route('GET', '/api/feedback', (req, res) => {
@@ -83,7 +122,13 @@ route('GET', '/api/db', (req, res) => {
   const d = db();
   json(res, 200, {
     now: L.now(d), settings: { ...d.settings, trainerPin: undefined },
-    clients: d.clients.map((c) => ({ ...c, ...L.balanceOf(d, c.id) })),
+    clients: d.clients.map((c) => {
+      const pkg = L.activePackage(d, c.id);
+      return { ...c, ...L.balanceOf(d, c.id), nextPayment: L.nextPayment(d, c.id), activePackage: pkg ? { ...pkg, ...L.packageUsage(d, pkg) } : null };
+    }),
+    clientPackages: d.clientPackages || [],
+    leads: (d.leads || []).slice(-100).reverse(),
+    reviews: (d.reviews || []).slice().reverse(),
     recurring: d.recurring, sessions: d.sessions, requests: d.requests, payments: d.payments,
     notifications: d.notifications.filter((n) => n.to === 'trainer').slice(-50).reverse(),
     publishedWeeks: d.publishedWeeks,
@@ -211,7 +256,14 @@ route('PATCH', '/api/clients/:id', async (req, res, p, b) => {
   requireTrainer(req);
   const c = L.clientById(db(), p.id);
   for (const k of ['name', 'phone', 'email', 'goal']) if (b[k] !== undefined) c[k] = String(b[k]);
-  if (b.price !== undefined) c.price = Number(b.price);
+  if (b.price !== undefined) {
+    check(Number(b.price) >= 0, 'Neispravna cijena');
+    c.price = Number(b.price);
+    // nova cijena vrijedi za sve buduće (još neodrađene) treninge tog klijenta
+    const n = L.now(db());
+    for (const s of db().sessions) if (s.clientId === c.id && ['scheduled', 'draft'].includes(s.status) && s.start > n) s.price = c.price;
+  }
+  if (b.paymentDay !== undefined) { const v = Number(b.paymentDay); check(v >= 1 && v <= 28, 'Dan uplate mora biti 1–28'); c.paymentDay = v; }
   if (b.wantsExtra !== undefined) c.wantsExtra = !!b.wantsExtra;
   if (b.active !== undefined) c.active = !!b.active;
   if (b.regenerateToken) c.token = newToken();
@@ -253,6 +305,70 @@ route('POST', '/api/requests/:id/resolve', async (req, res, p, b) => {
   json(res, 200, r);
 });
 
+route('POST', '/api/clients/:id/packages', async (req, res, p, b) => {
+  requireTrainer(req);
+  const d = db();
+  const c = L.clientById(d, p.id);
+  if (b.start) check(isDate(b.start), 'Neispravan datum');
+  const pk = L.assignPackage(d, c.id, b);
+  L.notify(d, c.id, `Aktiviran paket: ${pk.name} – ${pk.sessions} treninga (${pk.price} €), vrijedi do ${pk.end.split('-').reverse().join('.')}.`);
+  store.save();
+  json(res, 201, pk);
+});
+
+route('POST', '/api/client-packages/:id/resolve', async (req, res, p, b) => {
+  requireTrainer(req);
+  const d = db();
+  const pk = (d.clientPackages || []).find((x) => x.id === p.id);
+  check(pk, 'Nepoznat paket');
+  L.resolvePackage(d, pk, { action: b.action, price: b.price });
+  store.save();
+  json(res, 200, pk);
+});
+
+route('POST', '/api/client-packages/:id/cancel', (req, res, p) => {
+  requireTrainer(req);
+  const pk = (db().clientPackages || []).find((x) => x.id === p.id);
+  check(pk && pk.status === 'active', 'Paket nije aktivan');
+  pk.status = 'cancelled'; pk.cancelledAt = L.now(db());
+  store.save();
+  json(res, 200, pk);
+});
+
+route('POST', '/api/leads/:id/convert', (req, res, p) => {
+  requireTrainer(req);
+  const d = db();
+  const l = (d.leads || []).find((x) => x.id === p.id);
+  check(l && l.status === 'new', 'Upit nije pronađen');
+  const phone = /^[+\d\s()/-]{6,}$/.test(l.contact) ? l.contact : '';
+  const email = !phone && l.contact.includes('@') ? l.contact : '';
+  const c = { id: newId(), name: l.name, price: landingOf(d.settings).singlePrice || 30, phone, email,
+    goal: l.goal, wantsExtra: false, active: true, token: newToken(), createdAt: L.now(d) };
+  d.clients.push(c);
+  l.status = 'converted'; l.clientId = c.id;
+  store.save();
+  json(res, 201, c);
+});
+
+route('POST', '/api/leads/:id/archive', (req, res, p) => {
+  requireTrainer(req);
+  const l = (db().leads || []).find((x) => x.id === p.id);
+  check(l, 'Upit nije pronađen');
+  l.status = 'archived';
+  store.save();
+  json(res, 200, l);
+});
+
+route('POST', '/api/reviews/:id/resolve', (req, res, p, b) => {
+  requireTrainer(req);
+  const r = (db().reviews || []).find((x) => x.id === p.id);
+  check(r, 'Recenzija nije pronađena');
+  check(['approve', 'hide'].includes(b.action), 'Nepoznata akcija');
+  r.status = b.action === 'approve' ? 'approved' : 'hidden';
+  store.save();
+  json(res, 200, r);
+});
+
 route('POST', '/api/payments', async (req, res, p, b) => {
   requireTrainer(req);
   L.clientById(db(), b.clientId);
@@ -272,6 +388,25 @@ route('PATCH', '/api/settings', async (req, res, p, b) => {
   }
   if (b.goals) for (const k of ['weeklyRevenue', 'monthlyRevenue', 'weeklySessions']) if (b.goals[k] !== undefined) st.goals[k] = Number(b.goals[k]);
   if (b.workingHours) st.workingHours = b.workingHours;
+  if (b.paymentDay !== undefined) { const v = Number(b.paymentDay); check(v >= 1 && v <= 28, 'Dan uplate mora biti 1–28'); st.paymentDay = v; }
+  if (b.packages) {
+    check(Array.isArray(b.packages), 'Neispravni paketi');
+    st.packages = b.packages.map((x) => {
+      const pk = { id: x.id || newId(), name: String(x.name || '').trim(), sessions: Number(x.sessions), price: Number(x.price), validDays: Number(x.validDays) || 30 };
+      check(pk.name && pk.sessions > 0 && pk.price >= 0, 'Paket treba naziv, broj treninga i cijenu');
+      return pk;
+    });
+  }
+  if (b.landing) {
+    const l = b.landing, cur = landingOf(st);
+    st.landing = {
+      ...cur,
+      ...Object.fromEntries(['headline', 'about', 'phone', 'location', 'instagram'].filter((k) => l[k] !== undefined)
+        .map((k) => [k, str(l[k], k === 'about' ? 1500 : 120)])),
+    };
+    if (l.singlePrice !== undefined) { check(Number(l.singlePrice) >= 0, 'Neispravna cijena'); st.landing.singlePrice = Number(l.singlePrice); }
+    if (Array.isArray(l.services)) st.landing.services = l.services.slice(0, 12).map((x) => ({ name: str(x.name, 80), desc: str(x.desc, 300) })).filter((x) => x.name);
+  }
   if (b.blockedDates) st.blockedDates = b.blockedDates.filter(isDate);
   if (b.pin) st.trainerPin = String(b.pin);
   store.save();
@@ -284,9 +419,12 @@ route('POST', '/api/reset', async (req, res, p, b) => {
   const d = db();
   check(['demo', 'empty'].includes(b.mode), 'Nepoznat način');
   const keep = { trainerPin: d.settings.trainerPin, trainerToken: d.settings.trainerToken, calendarToken: d.settings.calendarToken };
-  const next = b.mode === 'demo' ? seed() : { ...d, clients: [], recurring: [], sessions: [], requests: [], payments: [], notifications: [], publishedWeeks: [] };
+  const next = b.mode === 'demo' ? seed() : { ...d, clients: [], recurring: [], sessions: [], requests: [], payments: [], notifications: [], publishedWeeks: [], clientPackages: [] };
   Object.assign(next.settings, keep);
   next.feedback = d.feedback || []; // prijedlozi se nikad ne brišu
+  next.settings.landing = d.settings.landing; // tekst web stranice ostaje
+  next.leads = [...(b.mode === 'demo' ? next.leads || [] : []), ...(d.leads || []).filter((l) => !l.demo)]; // pravi upiti ostaju
+  next.reviews = b.mode === 'demo' ? [] : (d.reviews || []).filter((r) => next.clients.some((c) => c.id === r.clientId));
   store.replace(next);
   json(res, 200, { ok: true });
 });
@@ -328,7 +466,22 @@ function clientView(c) {
     past: sessions.filter((s) => s.start < n.slice(0, 10)).slice(-12).reverse(),
     requests: d.requests.filter((r) => r.clientId === c.id).slice(-20).reverse(),
     notifications: d.notifications.filter((x) => x.to === c.id).slice(-20).reverse(),
-    stats: { thisMonth, streak, ...L.balanceOf(d, c.id) },
+    stats: { thisMonth, streak, ...L.balanceOf(d, c.id), total: sessions.filter((s) => s.status === 'completed').length },
+    review: (() => { const r = (d.reviews || []).find((x) => x.clientId === c.id); return r ? { rating: r.rating, text: r.text, status: r.status } : null; })(),
+    billing: (() => {
+      const pkg = L.activePackage(d, c.id);
+      return {
+        price: c.price,
+        nextPayment: L.nextPayment(d, c.id),
+        activePackage: pkg ? { ...pkg, ...L.packageUsage(d, pkg) } : null,
+        requested: L.packagesOf(d, c.id).find((x) => x.status === 'requested') || null,
+        // ponuda paketa s cijenom za ovog klijenta
+        packages: (st.packages || []).map((t) => {
+          const price = L.priceForClient(d, c, t);
+          return { ...t, price, perSession: Math.round((price / t.sessions) * 100) / 100, saving: Math.round((c.price * t.sessions - price) * 100) / 100 };
+        }).filter((t) => t.saving > 0),
+      };
+    })(),
   };
 }
 
@@ -367,6 +520,38 @@ route('POST', '/api/c/:token/requests/:id/resolve', async (req, res, p, b) => {
   L.resolveRequest(db(), r, { actor: 'client', action: b.action, slot: b.slot, message: b.message });
   store.save();
   json(res, 200, r);
+});
+
+route('POST', '/api/c/:token/packages', async (req, res, p, b) => {
+  const c = clientByToken(p.token);
+  const pk = L.requestPackage(db(), c.id, b.packageId);
+  store.save();
+  json(res, 201, pk);
+});
+
+route('POST', '/api/c/:token/packages/:id/withdraw', (req, res, p) => {
+  const c = clientByToken(p.token);
+  const pk = (db().clientPackages || []).find((x) => x.id === p.id && x.clientId === c.id);
+  check(pk && pk.status === 'requested', 'Zahtjev se ne može povući');
+  pk.status = 'withdrawn';
+  store.save();
+  json(res, 200, pk);
+});
+
+route('POST', '/api/c/:token/review', async (req, res, p, b) => {
+  const c = clientByToken(p.token);
+  const rating = Number(b.rating);
+  const text = str(b.text, 600);
+  check(rating >= 1 && rating <= 5, 'Odaberi ocjenu');
+  check(text.length >= 10, 'Napiši barem jednu rečenicu');
+  const d = db();
+  d.reviews ||= [];
+  let r = d.reviews.find((x) => x.clientId === c.id);
+  if (!r) { r = { id: newId(), clientId: c.id }; d.reviews.push(r); }
+  Object.assign(r, { name: shortName(c.name), rating, text, status: 'pending', createdAt: L.now(d) });
+  L.notify(d, 'trainer', `${c.name} je napisao/la recenziju (${'★'.repeat(rating)}) – odobri je u Zahtjevima`);
+  store.save();
+  json(res, 201, r);
 });
 
 route('PATCH', '/api/c/:token/prefs', async (req, res, p, b) => {

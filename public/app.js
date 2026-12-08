@@ -397,6 +397,9 @@ function renderRequests() {
   const incoming = reqs.filter((r) => r.status === 'pending' && r.type !== 'proposal');
   const outgoing = reqs.filter((r) => r.status === 'pending' && r.type === 'proposal');
   const done = reqs.filter((r) => r.status !== 'pending').slice(-15).reverse();
+  const pkReqs = S.data.clientPackages.filter((p) => p.status === 'requested');
+  const leads = (S.data.leads || []).filter((l) => l.status === 'new');
+  const reviews = (S.data.reviews || []).filter((r) => r.status === 'pending');
   const card = (r, actions) => {
     const c = client(r.clientId);
     const s = r.sessionId ? S.data.sessions.find((x) => x.id === r.sessionId) : null;
@@ -412,12 +415,30 @@ function renderRequests() {
   $('#view').innerHTML = `
     <div class="grid2">
       <div>
-        <h2>Zahtjevi klijenata ${incoming.length ? `<span class="badge">${incoming.length}</span>` : ''}</h2>
-        ${incoming.map((r) => card(r, true)).join('') || '<p class="muted">Nema novih zahtjeva. 🎉</p>'}
+        ${leads.length ? `<h2>Novi upiti s web stranice <span class="badge">${leads.length}</span></h2>
+        ${leads.map((l) => `<div class="req lead" data-lead="${l.id}">
+          <div class="row"><b>${esc(l.name)}</b>${l.demo ? ' <span class="chip">demo</span>' : ''}<span class="chip">potencijalni klijent</span><div class="spacer"></div><span class="meta">${fmtSlot(l.createdAt)}</span></div>
+          <div class="meta" style="margin-top:6px">📞 ${esc(l.contact)}${l.goal ? ` · 🎯 ${esc(l.goal)}` : ''}${l.times ? ` · 🕒 ${esc(l.times)}` : ''}</div>
+          ${l.message ? `<div class="note">„${esc(l.message)}”</div>` : ''}
+          <div class="slots"><button class="primary" data-convert>+ Dodaj kao klijenta</button>
+          ${/^[+\d\s()/-]{6,}$/.test(l.contact) ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(l.contact, `Bok ${l.name.split(' ')[0]}! Ovdje ${S.data.settings.trainerName}, hvala na upitu. `)}">WhatsApp</a>` : ''}
+          <button class="ghost" data-archive>Arhiviraj</button></div></div>`).join('')}` : ''}
+        <h2${leads.length ? ' style="margin-top:24px"' : ''}>Zahtjevi klijenata ${incoming.length + pkReqs.length ? `<span class="badge">${incoming.length + pkReqs.length}</span>` : ''}</h2>
+        ${pkReqs.map((p) => { const c = client(p.clientId); return `<div class="req pkreq">
+          <div class="row"><span class="dot" style="--h:${hue(c.id)}"></span><b>${esc(c.name)}</b><span class="chip">Paket</span><div class="spacer"></div><span class="meta">${fmtSlot(p.createdAt)}</span></div>
+          <div class="meta" style="margin-top:6px">Želi <b>${pkgLine(p)}</b> (${money(p.price / p.sessions)}/trening umjesto ${money(c.price)})</div>
+          <div class="slots"><input type="number" min="0" data-pkprice value="${p.price}" style="width:100px" title="Cijena paketa"> €
+          <button class="primary" data-pkaccept="${p.id}">✓ Potvrdi paket</button><button class="danger" data-pkdecline="${p.id}">Odbij</button></div></div>`; }).join('')}
+        ${incoming.map((r) => card(r, true)).join('') || (pkReqs.length ? '' : '<p class="muted">Nema novih zahtjeva. 🎉</p>')}
         <h2 style="margin-top:24px">Tvoji prijedlozi koji čekaju odgovor</h2>
         ${outgoing.map((r) => card(r, false)).join('') || '<p class="muted">Nema.</p>'}
       </div>
       <div>
+        ${reviews.length ? `<div class="card"><h3 style="margin-bottom:8px">Recenzije za web stranicu <span class="badge">${reviews.length}</span></h3>
+          ${reviews.map((r) => `<div class="review-item" data-rev="${r.id}"><div><b>${esc(r.name)}</b> <span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span></div>
+          <div class="small" style="white-space:pre-wrap;margin:4px 0">„${esc(r.text)}”</div>
+          <div class="row"><button class="small primary" data-rv="approve">Objavi na stranici</button><button class="small ghost" data-rv="hide">Ne objavljuj</button></div></div>`).join('')}
+          <p class="small muted" style="margin-bottom:0">Recenzije pišu tvoji klijenti na svom linku. Na stranici se prikazuju samo one koje odobriš.</p></div>` : ''}
         <div class="card"><h3 style="margin-bottom:8px">Nedavno riješeno</h3>
           <ul class="feed">${done.map((r) => `<li>${esc(client(r.clientId).name)} · ${REQ_LABEL[r.type]} · <span class="chip">${{ accepted: 'prihvaćeno', declined: 'odbijeno', withdrawn: 'povučeno' }[r.status]}</span>${r.chosenSlot ? ` → ${fmtSlot(r.chosenSlot)}` : ''}<time>${fmtSlot(r.createdAt)}</time></li>`).join('') || '<li class="muted">Ništa još.</li>'}</ul>
         </div>
@@ -439,6 +460,23 @@ function renderRequests() {
       toast('Prijedlog povučen'); refresh();
     }));
   });
+  wirePackageButtons($('#view'), refresh);
+  $$('.lead', $('#view')).forEach((el) => {
+    const l = S.data.leads.find((x) => x.id === el.dataset.lead);
+    $('[data-convert]', el).onclick = guard(async () => {
+      const nc = await call(`/api/leads/${l.id}/convert`, { method: 'POST' });
+      track('lead'); await refresh();
+      toast(`${l.name} je dodan/a kao klijent – pošalji mu/joj osobni link`);
+      clientModal(S.data.clients.find((x) => x.id === nc.id));
+    });
+    $('[data-archive]', el).onclick = guard(async () => { await call(`/api/leads/${l.id}/archive`, { method: 'POST' }); toast('Upit arhiviran'); refresh(); });
+  });
+  $$('[data-rev]', $('#view')).forEach((el) => {
+    $$('[data-rv]', el).forEach((b) => { b.onclick = guard(async () => {
+      await call(`/api/reviews/${el.dataset.rev}/resolve`, { method: 'POST', body: { action: b.dataset.rv } });
+      toast(b.dataset.rv === 'approve' ? 'Recenzija je objavljena na stranici' : 'Recenzija se neće prikazati'); refresh();
+    }); });
+  });
 }
 
 // ---------------- klijenti ----------------
@@ -452,7 +490,7 @@ async function renderClients() {
   $('#view').innerHTML = `
     <div class="toolbar"><h2 style="margin:0">Klijenti</h2><div class="spacer"></div><button class="primary" id="add">+ Novi klijent</button></div>
     <div class="card" style="padding:0;overflow-x:auto"><table>
-      <thead><tr><th>Ime</th><th>Stalni termini</th><th class="hide-sm">Dolaznost (8 tj.)</th><th class="hide-sm">Otkazivanja</th><th>Cijena</th><th>Stanje</th></tr></thead>
+      <thead><tr><th>Ime</th><th>Stalni termini</th><th class="hide-sm">Dolaznost (8 tj.)</th><th class="hide-sm">Otkazivanja</th><th>Cijena / paket</th><th class="hide-sm">Sljedeća uplata</th><th>Stanje</th></tr></thead>
       <tbody>${list.map((c) => {
         const x = byId[c.id] || {};
         const rec = S.data.recurring.filter((r) => r.clientId === c.id).sort((a, b) => a.weekday - b.weekday);
@@ -461,7 +499,8 @@ async function renderClients() {
           <td>${rec.map((r) => `<span class="chip">${DAYS_SHORT[r.weekday]} ${r.time}</span>`).join(' ') || '<span class="muted small">fleksibilno</span>'}</td>
           <td class="hide-sm">${x.attendance == null ? '–' : pct(x.attendance)}</td>
           <td class="hide-sm ${x.cancelRate >= 0.25 ? 'neg' : ''}">${x.booked ? pct(x.cancelRate) : '–'}${x.lateCancelled ? ` <span class="muted small">(${x.lateCancelled} kasno)</span>` : ''}</td>
-          <td>${money(c.price)}</td>
+          <td>${money(c.price)}${c.activePackage ? `<div class="small muted">📦 još ${c.activePackage.left} od ${c.activePackage.sessions}</div>` : ''}</td>
+          <td class="hide-sm small">${c.nextPayment ? `${dmy(c.nextPayment.date)} · <b>${money(c.nextPayment.amount)}</b>` : '–'}</td>
           <td class="${c.balance < 0 ? 'neg' : 'pos'}">${c.balance < 0 ? `duguje ${money(-c.balance)}` : c.balance > 0 ? `+${money(c.balance)}` : '0 €'}</td>
         </tr>`;
       }).join('')}</tbody></table></div>`;
@@ -477,7 +516,9 @@ function clientModal(c) {
   const m = modal(isNew ? 'Novi klijent' : c.name, `
     <form id="f">
       <div class="row"><label style="flex:2">Ime i prezime<input name="name" value="${esc(c.name)}" required></label>
-      <label style="flex:1">Cijena treninga €<input name="price" type="number" min="0" value="${c.price}"></label></div>
+      <label style="flex:1">Cijena treninga €<input name="price" type="number" min="0" value="${c.price}"></label>
+      <label style="flex:1">Dan uplate<input name="paymentDay" type="number" min="1" max="28" value="${c.paymentDay || ''}" placeholder="${S.data.settings.paymentDay || 1}. u mj."></label></div>
+      <p class="small muted" style="margin-top:-6px">Cijena je osobna za svakog klijenta i vrijedi i za njegove već zakazane buduće treninge.</p>
       <div class="row"><label style="flex:1">Mobitel (WhatsApp)<input name="phone" value="${esc(c.phone)}" placeholder="+385…"></label>
       <label style="flex:1">E-mail<input name="email" type="email" value="${esc(c.email)}"></label></div>
       <label>Cilj<input name="goal" value="${esc(c.goal)}" placeholder="npr. -5 kg, polumaraton, rehabilitacija…"></label>
@@ -503,6 +544,8 @@ function clientModal(c) {
       <button type="button" id="regen" class="ghost small" title="Stari link prestaje raditi">Novi link</button>
     </div>
 
+    <h3 style="margin:20px 0 8px">Naplata i paket</h3>
+    ${billingHtml(c)}
     <h3 style="margin:20px 0 8px">Plaćanja</h3>
     <p>Stanje: <b class="${c.balance < 0 ? 'neg' : 'pos'}">${c.balance < 0 ? `duguje ${money(-c.balance)}` : money(c.balance)}</b>
       <span class="muted small">(naplativo ${money(c.charged)}, uplaćeno ${money(c.paid)})</span></p>
@@ -513,6 +556,7 @@ function clientModal(c) {
   f.onsubmit = guard(async (e) => {
     e.preventDefault();
     const body = { name: f.name.value, price: +f.price.value, phone: f.phone.value, email: f.email.value, goal: f.goal.value, wantsExtra: f.wantsExtra.checked };
+    if (f.paymentDay.value) body.paymentDay = +f.paymentDay.value;
     if (isNew) { const nc = await call('/api/clients', { method: 'POST', body }); track('addClient'); await refresh(); m.close(); clientModal(S.data.clients.find((x) => x.id === nc.id)); }
     else { await call(`/api/clients/${c.id}`, { method: 'PATCH', body }); m.close(); refresh(); }
     toast('Spremljeno');
@@ -533,11 +577,69 @@ function clientModal(c) {
     if (!confirm('Stari link i pretplata na kalendar prestat će raditi. Nastaviti?')) return;
     await call(`/api/clients/${c.id}`, { method: 'PATCH', body: { regenerateToken: true } }); reopen();
   });
+  wireBilling(m.el, c, reopen);
   $('#pf', m.el).onsubmit = guard(async (e) => {
     e.preventDefault();
     await call('/api/payments', { method: 'POST', body: { clientId: c.id, amount: +e.target.amount.value, note: e.target.note.value } });
     toast('Uplata evidentirana'); track('payment'); reopen();
   });
+}
+
+// ---------------- paketi i naplata ----------------
+const pkgLine = (p) => `${esc(p.name)} · ${p.sessions} treninga · ${money(p.price)}`;
+
+function billingHtml(c) {
+  const np = c.nextPayment;
+  const a = c.activePackage;
+  const req = S.data.clientPackages.find((p) => p.clientId === c.id && p.status === 'requested');
+  const tpls = S.data.settings.packages || [];
+  const today = S.data.now.slice(0, 10);
+  return `
+    ${np ? `<p>Sljedeća uplata: <b>${dmy(np.date)}${np.date.slice(0, 4)}.</b> · <b>${money(np.amount)}</b> <span class="muted small">(${esc(np.reason)})</span></p>` : ''}
+    ${a ? `<div class="pkg-box"><div class="row"><b>📦 ${esc(a.name)}</b><span class="muted small">${dmy(a.start)} – ${dmy(a.end)}${a.end.slice(0, 4)}.</span><div class="spacer"></div>
+        <button type="button" class="small ghost" data-pkcancel="${a.id}">Prekini paket</button></div>
+        <div class="pkg-meter">${Array.from({ length: a.sessions }, (_, i) => `<i class="${i < a.used ? 'u' : i < a.used + a.planned ? 'p' : ''}"></i>`).join('')}</div>
+        <div class="small muted">Iskorišteno ${a.used} · zakazano ${a.planned} · <b>preostalo ${a.left}</b> od ${a.sessions} · plaćeno ${money(a.price)} (${money(a.price / a.sessions)}/trening)</div></div>`
+      : '<p class="small muted">Klijent plaća po treningu.</p>'}
+    ${req ? `<div class="req pkreq"><b>Klijent traži:</b> ${pkgLine(req)}
+        <div class="row" style="margin-top:8px"><input type="number" min="0" data-pkprice value="${req.price}" style="width:110px"> €
+        <button type="button" class="primary" data-pkaccept="${req.id}">✓ Potvrdi paket</button><button type="button" class="danger" data-pkdecline="${req.id}">Odbij</button></div></div>` : ''}
+    ${tpls.length ? `<form id="pkf" class="row" style="margin-top:8px">
+      <select name="tpl" style="width:auto">${tpls.map((t) => `<option value="${t.id}" data-price="${Math.min(t.price, c.price * t.sessions)}">${esc(t.name)} (${t.sessions}×)</option>`).join('')}</select>
+      <input name="price" type="number" min="0" style="width:100px" title="Cijena paketa za ovog klijenta" value="${Math.min(tpls[0].price, c.price * tpls[0].sessions)}">€
+      <input name="start" type="date" value="${today}" style="width:auto" title="Početak paketa">
+      <button>+ Dodijeli paket</button></form>
+      <p class="small muted">Treninzi unutar paketa ne naplaćuju se pojedinačno. Cijenu paketa možeš prilagoditi ovom klijentu. Pakete uređuješ u Postavkama.</p>` : ''}`;
+}
+
+function wireBilling(el, c, after) {
+  const pkf = $('#pkf', el);
+  if (pkf) {
+    pkf.tpl.onchange = () => { pkf.price.value = pkf.tpl.selectedOptions[0].dataset.price; };
+    pkf.onsubmit = guard(async (e) => {
+      e.preventDefault();
+      await call(`/api/clients/${c.id}/packages`, { method: 'POST', body: { packageId: pkf.tpl.value, price: +pkf.price.value, start: pkf.start.value } });
+      toast('Paket dodijeljen – klijent je obaviješten'); track('package'); after();
+    });
+  }
+  wirePackageButtons(el, after);
+}
+
+function wirePackageButtons(el, after) {
+  $$('[data-pkaccept]', el).forEach((b) => { b.onclick = guard(async () => {
+    const price = b.closest('.pkreq').querySelector('[data-pkprice]')?.value;
+    await call(`/api/client-packages/${b.dataset.pkaccept}/resolve`, { method: 'POST', body: { action: 'accept', price: price === undefined ? undefined : +price } });
+    toast('Paket potvrđen – klijent je obaviješten'); track('package'); after();
+  }); });
+  $$('[data-pkdecline]', el).forEach((b) => { b.onclick = guard(async () => {
+    await call(`/api/client-packages/${b.dataset.pkdecline}/resolve`, { method: 'POST', body: { action: 'decline' } });
+    toast('Zahtjev za paket odbijen'); after();
+  }); });
+  $$('[data-pkcancel]', el).forEach((b) => { b.onclick = guard(async () => {
+    if (!confirm('Prekinuti paket? Preostali treninzi naplaćivat će se pojedinačno.')) return;
+    await call(`/api/client-packages/${b.dataset.pkcancel}/cancel`, { method: 'POST' });
+    toast('Paket prekinut'); after();
+  }); });
 }
 
 // ---------------- zarada i ciljevi ----------------
@@ -608,6 +710,7 @@ function offerFreeModal(slots, clients) {
 // ---------------- postavke ----------------
 function renderSettings() {
   const st = S.data.settings;
+  const L_ = st.landing;
   const wh = (d) => (st.workingHours[d] || []).map(([a, b]) => `${a}-${b}`).join(', ');
   const trainerFeed = `${origin}/cal/trainer/${st.calendarToken}.ics`;
   $('#view').innerHTML = `
@@ -632,6 +735,24 @@ function renderSettings() {
         <h2>Radno vrijeme</h2>
         ${[1, 2, 3, 4, 5, 6, 7].map((d) => `<label>${DAYS[d]}<input name="wh${d}" value="${wh(d)}" placeholder="npr. 07:00-12:00, 16:00-21:00 (prazno = ne radim)"></label>`).join('')}
         <label>Neradni dani / godišnji (YYYY-MM-DD, odvojeno zarezom)<input name="blocked" value="${(st.blockedDates || []).join(', ')}"></label>
+      </div>
+      <div class="card">
+        <h2>Paketi i uplate</h2>
+        <p class="small muted">Paketi = više treninga za manje novca. Klijenti ih vide na svom linku i mogu ih zatražiti; ti potvrđuješ. Prikazuju se i na tvojoj web stranici.</p>
+        <div id="pkRows">${(st.packages || []).map(pkRow).join('')}</div>
+        <button type="button" class="small" id="pkAdd">+ Dodaj paket</button>
+        <label style="margin-top:12px">Zadani dan uplate u mjesecu (za klijente koji plaćaju po treningu)<input name="paymentDay" type="number" min="1" max="28" value="${st.paymentDay || 1}"></label>
+      </div>
+      <div class="card">
+        <h2>Tvoja web stranica</h2>
+        <p class="small muted">Javna stranica za nove klijente: <a id="landingLink" href="/" target="_blank">${origin}/</a> – usluge, paketi, lokacija, recenzije i obrazac za upit. Upiti stižu u <b>Zahtjeve</b>.</p>
+        <label>Naslov<input name="lHeadline" maxlength="120" value="${esc(L_.headline)}"></label>
+        <label>O meni<textarea name="lAbout" rows="4" maxlength="1500">${esc(L_.about)}</textarea></label>
+        <label>Usluge (jedna po retku: naziv | opis)<textarea name="lServices" rows="5" maxlength="2000">${esc(L_.services.map((x) => `${x.name} | ${x.desc}`).join('\n'))}</textarea></label>
+        <div class="row"><label style="flex:1">Cijena pojedinačnog treninga od (€)<input name="lPrice" type="number" min="0" value="${L_.singlePrice}"></label>
+        <label style="flex:1">Kontakt (mobitel)<input name="lPhone" maxlength="40" value="${esc(L_.phone)}" placeholder="+385…"></label></div>
+        <div class="row"><label style="flex:2">Lokacija<input name="lLocation" maxlength="120" value="${esc(L_.location)}"></label>
+        <label style="flex:1">Instagram<input name="lInstagram" maxlength="60" value="${esc(L_.instagram)}" placeholder="korisnicko_ime"></label></div>
       </div>
       <div class="card">
         <h2>Ciljevi</h2>
@@ -676,6 +797,12 @@ function renderSettings() {
       lateCancelHours: +f.lateCancelHours.value, lateCancelChargePct: +f.lateCancelChargePct.value,
       noShowChargePct: +f.noShowChargePct.value, minNoticeHours: +f.minNoticeHours.value,
       goals: { weeklyRevenue: +f.weeklyRevenue.value, monthlyRevenue: +f.monthlyRevenue.value, weeklySessions: +f.weeklySessions.value },
+      paymentDay: +f.paymentDay.value,
+      packages: $$('#pkRows .pk-row').map((r) => ({ id: r.dataset.id || undefined, name: $('[data-k=name]', r).value, sessions: +$('[data-k=sessions]', r).value, price: +$('[data-k=price]', r).value, validDays: +$('[data-k=validDays]', r).value })),
+      landing: {
+        headline: f.lHeadline.value, about: f.lAbout.value, singlePrice: +f.lPrice.value, phone: f.lPhone.value, location: f.lLocation.value, instagram: f.lInstagram.value,
+        services: f.lServices.value.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const [name, ...rest] = x.split('|'); return { name: name.trim(), desc: rest.join('|').trim() }; }),
+      },
       workingHours, blockedDates: f.blocked.value.split(',').map((s) => s.trim()).filter(Boolean),
     };
     if (f.pin.value) body.pin = f.pin.value;
@@ -683,6 +810,10 @@ function renderSettings() {
     toast('Postavke spremljene'); track('settings'); refresh();
   });
   $$('#trainerCal a').forEach((a) => a.addEventListener('click', () => track('trainerFeed')));
+  $('#landingLink').addEventListener('click', () => track('landing'));
+  const wirePk = () => $$('#pkRows [data-pkdel]').forEach((b) => { b.onclick = () => b.closest('.pk-row').remove(); });
+  $('#pkAdd').onclick = () => { $('#pkRows').insertAdjacentHTML('beforeend', pkRow({ name: '', sessions: 10, price: '', validDays: 35 })); wirePk(); };
+  wirePk();
   $('#resetDemo').onclick = guard(() => resetData('demo'));
   $('#copyMyLink').onclick = () => { navigator.clipboard.writeText($('#myLink').value); toast('Link kopiran'); };
   $('#newMyLink').onclick = guard(async () => {
@@ -693,6 +824,15 @@ function renderSettings() {
     toast('Novi link je spreman – spremi ga'); renderSettings();
   });
   $('#resetEmpty').onclick = guard(() => resetData('empty'));
+}
+
+function pkRow(p) {
+  return `<div class="row pk-row" data-id="${p.id || ''}">
+    <input data-k="name" placeholder="Naziv" value="${esc(p.name)}" style="flex:2;width:auto">
+    <input data-k="sessions" type="number" min="1" value="${p.sessions}" title="Broj treninga" style="width:70px"> ×
+    <input data-k="price" type="number" min="0" value="${p.price}" title="Cijena €" style="width:80px"> €
+    <input data-k="validDays" type="number" min="1" value="${p.validDays}" title="Vrijedi dana" style="width:64px"> dana
+    <button type="button" class="icon small" data-pkdel title="Ukloni">✕</button></div>`;
 }
 
 async function resetData(mode) {

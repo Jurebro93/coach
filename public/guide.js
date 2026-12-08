@@ -26,7 +26,7 @@ export const guideActive = () => load().active;
  */
 export const TASKS = [
   { id: 'start', needs: ['start'], where: 'trainer', title: 'Dobrodošao!',
-    text: `Bok Antonio! 👋 Ja sam tvoj vodič kroz <b>Coach</b>. Proći ćemo zajedno sve što aplikacija radi – <b>23 kratka zadatka</b>, otprilike 20–30 minuta. Dok ih ne prođeš, aplikacija se otvara na ovom ekranu.<br><br>
+    text: `Bok Antonio! 👋 Ja sam tvoj vodič kroz <b>Coach</b>. Proći ćemo zajedno sve što aplikacija radi – <b>27 kratkih zadataka</b>, otprilike 20–30 minuta. Dok ih ne prođeš, aplikacija se otvara na ovom ekranu.<br><br>
       U aplikaciji su <b>demo klijenti</b> (Ivana, Marko, Luka…) pa slobodno klikaj – ništa ne ide stvarnim ljudima. Na kraju jednim klikom brišeš demo i kreneš s pravim klijentima.`,
     button: 'Krenimo 💪', done: 'Super, idemo!' },
 
@@ -80,6 +80,11 @@ export const TASKS = [
   { id: 'c_request', needs: ['c_request'], where: 'client', show: '[data-move]', title: 'Kao klijent: zatraži promjenu',
     text: `Klikni <b>Promijeni</b> kod nekog treninga. Klijent vidi <b>samo stvarno slobodne termine</b> – nikad tuđe treninge. Odaberi 1–3 termina i pošalji.`,
     done: 'Zahtjev je stigao tebi u karticu Zahtjevi.' },
+  { id: 'c_billing', needs: ['c_billing'], where: 'client', show: '#billCard', title: 'Kao klijent: uplate i paketi',
+    text: `Na kartici <b>Uplate i paketi</b> klijent vidi svoju <b>cijenu treninga</b> i <b>kad mu je sljedeća uplata</b> i koliko. Ako ima paket, vidi koliko mu je treninga ostalo.<br><br>
+      Klikni <b>Paketi – plati unaprijed i uštedi</b> i pogledaj ponudu. <span class="muted">(Ako klijent već čeka potvrdu paketa, gumb se ne prikazuje – tada samo pogledaj karticu i klikni Preskoči.)</span><br><br>
+      <span class="muted">Vodič možeš smanjiti gumbom <b>▾ Smanji</b> da vidiš cijeli ekran.</span>`,
+    done: 'Klijent odabere paket, a ti ga potvrđuješ u Zahtjevima.' },
   { id: 'c_cancel', needs: ['c_cancel'], where: 'client', show: '[data-cancel]', title: 'Kao klijent: otkaži trening',
     text: `Klikni <b>Otkaži</b> kod najbližeg treninga. Ako je manje od 24 h do treninga, klijent vidi jasno upozorenje <b>koliko će platiti</b> i ponudu da radije premjesti termin.<br><br>Potvrdi otkazivanje.`,
     done: 'Otkazano. Oslobođeni termin automatski je ponuđen klijentima koji žele dodatne treninge. Vrati se u svoju karticu (trener).' },
@@ -98,6 +103,18 @@ export const TASKS = [
   { id: 'payment', needs: ['payment'], where: 'trainer', tab: 'clients', show: 'td.neg, tr.click', title: 'Evidentiraj uplatu',
     text: `U tablici klijenata crveno piše tko <b>duguje</b>. Klikni takvog klijenta (npr. Luka) i u dijelu <b>Plaćanja</b> upiši iznos → <b>Evidentiraj uplatu</b>.`,
     done: 'Stanje je ažurirano. Klijent svoje stanje vidi i na svom linku.' },
+  { id: 'package', needs: ['package'], where: 'trainer', tab: 'requests', show: '.pkreq', title: 'Potvrdi paket treninga',
+    text: `Petra je zatražila <b>Paket 8 treninga</b>. U <b>Zahtjevima</b> možeš prilagoditi cijenu (npr. popust baš za nju) i kliknuti <b>✓ Potvrdi paket</b>.<br><br>
+      <span class="muted">Pakete (broj treninga, cijena, trajanje) uređuješ u Postavkama, a paket možeš dodijeliti i sam u kartici klijenta. Tamo mijenjaš i osobnu cijenu treninga i dan uplate za svakog klijenta.</span>`,
+    done: 'Paket je aktivan: treninzi se troše iz paketa i ne naplaćuju se pojedinačno. Klijent vidi koliko mu je ostalo.' },
+  { id: 'lead', needs: ['lead'], where: 'trainer', tab: 'requests', show: '.lead', title: 'Upit novog klijenta',
+    text: `Na tvojoj web stranici potencijalni klijenti šalju <b>upit</b>. Stižu na vrh <b>Zahtjeva</b> (i u 🔔). Ovdje je demo upit od Nikole.<br><br>
+      Klikni <b>+ Dodaj kao klijenta</b> – Nikola postaje klijent s osobnim linkom koji mu odmah možeš poslati.`,
+    done: 'Od upita do klijenta u jednom kliku. Kad mu pošalješ link, vidi svoje treninge.' },
+  { id: 'landing', needs: ['landing'], where: 'trainer', tab: 'settings', show: '#landingLink', title: 'Tvoja web stranica',
+    text: `U <b>Postavkama → Tvoja web stranica</b> upisuješ tekst o sebi, usluge, cijenu i kontakt. Paketi i lokacija prikazuju se automatski, a recenzije samo one koje odobriš.<br><br>
+      Klikni link stranice i pogledaj je očima novog klijenta.`,
+    done: 'Taj link možeš staviti na Instagram ili Google profil – upiti stižu ravno u aplikaciju.' },
   { id: 'money', needs: ['money'], where: 'trainer', tab: 'money', title: 'Zarada i ciljevi',
     text: `Otvori karticu <b>Zarada i ciljevi</b>. Vidiš:<br>• koliko si zaradio i koliko je još zakazano ovaj tjedan/mjesec,<br>• koliko je <b>izgubljeno otkazivanjima</b>,<br>• graf zadnjih 8 tjedana,<br>• <b>savjete</b>: koliko treninga fali do cilja, tko često otkazuje, tko duguje.`,
     done: 'Gumb „Ponudi slobodne termine” šalje slobodne termine klijentima koji žele više – brz način da popuniš rupe.' },
@@ -239,7 +256,7 @@ export function mountGuide({ where, goTab, currentTab, onLearnAction, onProgress
     const { done, total } = guideProgress();
     if (done === total) { root.innerHTML = ''; return; }
     if (!st.open) {
-      root.innerHTML = `<button class="guide-fab" data-g="open">🎓 Nauči aplikaciju <span class="gprog">${done}/${total}</span></button>`;
+      root.innerHTML = `<button class="guide-fab" data-g="open" title="Otvori vodič">🎓 ${where === 'client' ? 'Vodič' : 'Nauči aplikaciju'} <span class="gprog">${done}/${total}</span> ▴</button>`;
       root.querySelector('[data-g=open]').onclick = () => { const s = load(); s.open = true; save(s); render(); };
       if (animate && done > lastCount && lastCount >= 0) root.firstElementChild.classList.add('bump');
       lastCount = done;
@@ -248,11 +265,13 @@ export function mountGuide({ where, goTab, currentTab, onLearnAction, onProgress
     root.innerHTML = `<div class="guide-panel" role="complementary" aria-label="Vodič">
       <header><div><b>🎓 Nauči koristiti aplikaciju</b><div class="gbar"><i style="width:${(done / total) * 100}%"></i></div></div>
         <span class="muted small">${done}/${total}</span>
-        <button class="icon" data-g="min" title="Smanji">–</button></header>
+        <button class="small ghost" data-g="min" title="Smanji vodič da vidiš cijeli ekran">▾ Smanji</button></header>
       <div class="gchat">${chatHtml({ full: false, showAll, where })}</div></div>`;
     const chat = root.querySelector('.gchat');
     chat.scrollTop = chat.scrollHeight;
-    root.querySelector('[data-g=min]').onclick = () => { const s = load(); s.open = false; save(s); render(); };
+    const minimize = () => { const s = load(); s.open = false; s.reopen = false; save(s); render(); };
+    root.querySelector('[data-g=min]').onclick = (e) => { e.stopPropagation(); minimize(); };
+    root.querySelector('.guide-panel header').onclick = minimize; // dodir na zaglavlje također smanjuje
     wire(root, { rerender: ({ toggleAll } = {}) => { if (toggleAll) showAll = !showAll; render(); }, onShow: (t) => showMe(t, root) });
     lastCount = done;
   }

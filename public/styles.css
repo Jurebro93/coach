@@ -212,7 +212,26 @@ button.small, .btn.small { padding: 5px 10px; font-size: 13px; }
 .cal-col .free.gpulse { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 @keyframes gp { 50% { outline-color: transparent; } }
 main, .client-wrap { padding-bottom: 120px; }
-@media (max-width: 720px) { .guide-panel { right: 8px; bottom: 8px; max-height: 55vh; } }
+@media (max-width: 720px) { .guide-panel { right: 8px; bottom: 8px; max-height: 46vh; } .guide-fab { right: 10px; bottom: 10px; padding: 9px 14px; font-size: 14px; } }
+.guide-panel header { cursor: pointer; }
+/* ---- paketi i uplate ---- */
+.pkg-box { background: #f7f8fa; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.pkg-meter { display: flex; gap: 3px; margin: 8px 0 6px; flex-wrap: wrap; }
+.pkg-meter i { flex: 1; min-width: 10px; height: 10px; border-radius: 3px; background: #e3e7ec; }
+.pkg-meter i.u { background: var(--accent); }
+.pkg-meter i.p { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.bill-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; margin-top: 8px; }
+.pkg-list { display: flex; flex-direction: column; gap: 10px; }
+.pkg-offer { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.pkg-price { text-align: right; }
+.pk-row { margin-bottom: 6px; flex-wrap: nowrap; }
+.stars { color: #f5a524; letter-spacing: 1px; }
+.stars-input { display: flex; gap: 4px; margin: 6px 0 8px; }
+.stars-input button { font-size: 26px; line-height: 1; padding: 2px 6px; color: #cfd5dc; background: none; border: none; }
+.stars-input button.on { color: #f5a524; }
+.review-item { border-top: 1px solid var(--line); padding: 10px 0; }
+.review-item:first-of-type { border-top: none; }
+@media (max-width: 520px) { .pkg-offer { grid-template-columns: 1fr auto; } .pkg-offer button { grid-column: 1 / -1; } .pk-row { flex-wrap: wrap; } }
 .gmore { align-self: center; color: var(--muted); }
 
 /* ---- naslovna ---- */

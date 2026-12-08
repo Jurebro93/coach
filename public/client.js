@@ -70,6 +70,8 @@ function render() {
       <div class="kpi"><div class="l">Stanje</div><div class="v ${bal < 0 ? 'neg' : ''}" style="font-size:16px;padding-top:4px">${bal < 0 ? `−${money(-bal)}` : money(bal)}</div></div>
     </div>
 
+    ${billingCard()}
+
     <div class="card"><h3>Nadolazeći treninzi</h3>
       ${upcoming.map((s) => sessRow(s, true)).join('') || '<p class="muted">Nema zakazanih treninga.</p>'}
     </div>
@@ -95,6 +97,8 @@ function render() {
       ${r.status === 'pending' ? `<button class="small ghost" data-withdraw="${r.id}">Povuci</button>` : ''}${r.response ? `<div class="small muted">„${esc(r.response)}”</div>` : ''}</li>`).join('')}</ul></div>` : ''}
 
     ${D.past.length ? `<div class="card"><h3>Prošli treninzi</h3>${D.past.slice(0, 6).map((s) => sessRow(s, false)).join('')}</div>` : ''}
+
+    ${D.stats.total ? reviewCard() : ''}
 
     <div class="rules">Pravila: otkazivanje do <b>${t.lateCancelHours} h</b> prije treninga je besplatno.
       Kasnije otkazivanje naplaćuje se <b>${t.lateCancelChargePct}%</b> cijene. Termin možeš zatražiti najkasnije ${t.minNoticeHours} h unaprijed.</div>`;
@@ -123,9 +127,75 @@ function render() {
   $('#copyFeed').onclick = () => { navigator.clipboard.writeText(feedHttp); toast('Link kopiran'); track('c_calendar'); };
   $$('#calCard a').forEach((a) => a.addEventListener('click', () => track('c_calendar')));
   $('#extra').onclick = () => extraModal();
+  $('#pkBtn')?.addEventListener('click', packagesModal);
+  $('#pkWithdraw')?.addEventListener('click', guard(async () => {
+    await api(`${base}/packages/${D.billing.requested.id}/withdraw`, { method: 'POST' }); toast('Zahtjev povučen'); load();
+  }));
+  wireReview();
   $('#wantsExtra').onchange = guard(async (e) => {
     await api(`${base}/prefs`, { method: 'PATCH', body: { wantsExtra: e.target.checked } });
     toast(e.target.checked ? 'Javit ćemo ti kad se oslobodi termin' : 'Isključeno');
+  });
+}
+
+// ---------- naplata i paketi ----------
+const dmyY = (d) => `${dmy(d)}${d.slice(0, 4)}.`;
+
+function billingCard() {
+  const b = D.billing;
+  const np = b.nextPayment;
+  const a = b.activePackage;
+  return `<div class="card" id="billCard"><h3>Uplate i paketi</h3>
+    <div class="bill-grid">
+      <div><div class="muted small">Cijena treninga</div><b>${money(b.price)}</b>${a ? ` <span class="muted small">· u paketu ${money(a.price / a.sessions)}</span>` : ''}</div>
+      ${np ? `<div><div class="muted small">Sljedeća uplata</div><b>${dmyY(np.date)}</b> · <b>${money(np.amount)}</b><div class="small muted">${esc(np.reason)}</div></div>` : ''}
+    </div>
+    ${a ? `<div class="pkg-box"><b>📦 ${esc(a.name)}</b> <span class="muted small">vrijedi do ${dmyY(a.end)}</span>
+      <div class="pkg-meter">${Array.from({ length: a.sessions }, (_, i) => `<i class="${i < a.used ? 'u' : i < a.used + a.planned ? 'p' : ''}"></i>`).join('')}</div>
+      <div class="small muted">Iskorišteno ${a.used} · zakazano ${a.planned} · <b>preostalo ${a.left}</b></div></div>` : ''}
+    ${b.requested ? `<div class="okbox" style="margin-top:10px">Zatražio/la si <b>${esc(b.requested.name)}</b> (${money(b.requested.price)}) – čeka potvrdu trenera. <button class="small ghost" id="pkWithdraw">Povuci</button></div>` : ''}
+    ${b.packages.length && !b.requested ? `<div class="row" style="margin-top:10px"><button class="primary" id="pkBtn">Paketi – plati unaprijed i uštedi</button>
+      <span class="small muted">već od ${money(Math.min(...b.packages.map((p) => p.perSession)))} po treningu</span></div>` : ''}
+  </div>`;
+}
+
+function packagesModal() {
+  track('c_billing');
+  const b = D.billing;
+  const m = modal('Paketi treninga', `
+    <p class="small muted">Plati više treninga unaprijed i uštedi. ${esc(D.trainer.name)} potvrđuje paket, a uplatu dogovarate kao i do sada. Paket kreće kad ga trener potvrdi${b.activePackage ? ' (nakon što istekne trenutni)' : ''}.</p>
+    <div class="pkg-list">${b.packages.map((p) => `<div class="pkg-offer">
+      <div><b>${esc(p.name)}</b><div class="small muted">${p.sessions} treninga · vrijedi ${p.validDays} dana</div></div>
+      <div class="pkg-price"><b>${money(p.price)}</b><div class="small">${money(p.perSession)}/trening</div><div class="small pos">uštedi ${money(p.saving)}</div></div>
+      <button class="primary" data-pk="${p.id}">Odaberi</button></div>`).join('')}</div>`);
+  $$('[data-pk]', m.el).forEach((btn) => { btn.onclick = guard(async () => {
+    await api(`${base}/packages`, { method: 'POST', body: { packageId: btn.dataset.pk } });
+    m.close(); toast('Zahtjev poslan treneru'); load();
+  }); });
+}
+
+// ---------- recenzija ----------
+function reviewCard() {
+  const r = D.review;
+  const st = { pending: 'čeka odobrenje trenera', approved: 'objavljena na stranici trenera', hidden: 'nije objavljena' };
+  return `<div class="card" id="revCard"><h3>Kako ti se sviđaju treninzi?</h3>
+    <p class="small muted" style="margin-top:4px">Napiši kratku recenziju za stranicu trenera – pomaže drugima da se odluče. Prikazuje se samo tvoje ime i prvo slovo prezimena.${r ? ` Tvoja recenzija: <b>${st[r.status]}</b>.` : ''}</p>
+    <form id="revForm">
+      <div class="stars-input" role="radiogroup" aria-label="Ocjena">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-star="${i}" class="${r && i <= r.rating ? 'on' : ''}" aria-label="${i} od 5">★</button>`).join('')}</div>
+      <textarea name="text" rows="3" maxlength="600" placeholder="npr. Treninzi su zabavni, napokon me ne bole leđa…">${r ? esc(r.text) : ''}</textarea>
+      <div class="actions"><button class="primary">${r ? 'Ažuriraj recenziju' : 'Pošalji recenziju'}</button></div>
+    </form></div>`;
+}
+
+function wireReview() {
+  const f = $('#revForm');
+  if (!f) return;
+  let rating = D.review?.rating || 0;
+  $$('[data-star]', f).forEach((b) => { b.onclick = () => { rating = +b.dataset.star; $$('[data-star]', f).forEach((x) => x.classList.toggle('on', +x.dataset.star <= rating)); }; });
+  f.onsubmit = guard(async (e) => {
+    e.preventDefault();
+    await api(`${base}/review`, { method: 'POST', body: { rating, text: f.text.value } });
+    toast('Hvala! Trener će pregledati recenziju'); load();
   });
 }
 

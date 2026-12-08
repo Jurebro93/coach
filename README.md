@@ -13,12 +13,14 @@ Nema vanjskih ovisnosti (Node ≥ 20, bez `npm install`). Podaci se spremaju u `
 pri prvom pokretanju generiraju se demo podaci (8 klijenata, 6 tjedana povijesti). U konzoli
 servera ispisuje se primjer klijentskog linka.
 
-**Javna probna verzija:** https://coach-1976.onrender.com · priručnik: `/vodic`
+**Javna probna verzija:** https://coach-1976.onrender.com (web stranica trenera) · priručnik: `/vodic`
 
 Pristup je samo preko tajnih linkova: trener `/trener/<token>` (u Postavkama; rezervno `/trener` + PIN),
-svaki klijent `/c/<token>` i vidi samo svoje treninge. Naslovna ne prikazuje ni klijente ni ulaz za trenera.
+svaki klijent `/c/<token>` i vidi samo svoje treninge. Naslovna `/` je javna web stranica trenera
+(usluge, primjeri aplikacije, anatomija, cijene i paketi, recenzije, lokacija, obrazac za upit) i ne
+otkriva nikakve podatke o klijentima.
 
-Početni ekran trenera je **🎓 Nauči koristiti aplikaciju**: 23 zadatka u obliku chata koji vode kroz sve
+Početni ekran trenera je **🎓 Nauči koristiti aplikaciju**: 27 zadataka u obliku chata koji vode kroz sve
 funkcije i sami se označe kad ih napraviš (uključujući zadatke „očima klijenta”). Dok nisu svi gotovi,
 aplikacija se otvara na tom ekranu. Gumb **💡 Prijedlog** sprema ideje trenera za nove funkcije (`GET /api/feedback`).
 
@@ -91,6 +93,20 @@ Zajednički obrasci u industriji (vidi izvore):
 - **Postavke**: radno vrijeme po danu, neradni dani/godišnji, pravila otkazivanja (rok, % naplate,
   % za nedolazak), minimalna najava, trajanje, ciljevi, trenerov vlastiti iCal feed.
 
+- **Paketi i naplata**: osobna cijena treninga po klijentu (vrijedi i za zakazane buduće treninge),
+  dan uplate (zadani ili po klijentu), sljedeća uplata (datum + iznos), paketi (N treninga za X €,
+  trajanje) – klijent traži, trener potvrđuje uz prilagodbu cijene ili sam dodjeljuje; treninzi u paketu
+  ne naplaćuju se pojedinačno.
+- **Upiti i recenzije**: upiti s web stranice u Zahtjevima („Dodaj kao klijenta”), recenzije klijenata
+  se objavljuju tek nakon odobrenja.
+
+### Web stranica (`/`, javno)
+- Hero s „Bukiraj trening”, značajke aplikacije (rezerviraj, promijeni/otkaži, plati unaprijed, prati
+  napredak, kalendar), primjeri ekrana, usluge, interaktivna anatomija (HR + latinski nazivi),
+  cijene i paketi, odobrene recenzije, lokacija (karta se učitava tek na klik), obrazac za upit
+  (honeypot + ograničenje 5 upita/sat po IP-u), gumb „Prijava za trenera”.
+- Sadržaj se uređuje u Postavkama → Tvoja web stranica. Nema izmišljenih recenzija ni podataka.
+
 ### Klijent (`/c/<osobni-token>`, mobitel)
 - Sljedeći trening s odbrojavanjem, popis nadolazećih i prošlih treninga.
 - **Dodaj u kalendar** (Apple `webcal://`, Google Calendar, kopiraj link) – pretplata, ne jednokratni uvoz.
@@ -99,6 +115,9 @@ Zajednički obrasci u industriji (vidi izvore):
 - **Prijedlozi trenera** – prihvati jedan od ponuđenih termina ili odbij.
 - **Dodatni trening** i „Javi mi kad se oslobodi termin” (dobiva obavijest kad netko otkaže).
 - Mini statistika: treninzi ovaj mjesec, niz dolazaka, stanje računa; pravila otkazivanja.
+- **Uplate i paketi**: cijena treninga, sljedeća uplata, potrošnja paketa, odabir paketa (plati unaprijed i uštedi).
+- **Recenzija** za stranicu trenera (objavljuje se nakon odobrenja).
+- Vodič (samo kad ga trener isprobava) se može smanjiti gumbom „▾ Smanji”.
 
 ---
 
