@@ -31,7 +31,7 @@
 </head>
 <body>
 <div class="doc">
-  <div class="row noprint"><div class="logo">Coach<span>.</span></div><div class="spacer"></div><a class="btn" href="/trener">Otvori aplikaciju</a><button onclick="print()">🖨 Ispiši</button></div>
+  <div class="row noprint"><div class="logo">Coach<span>.</span></div><div class="spacer"></div><button onclick="print()">🖨 Ispiši</button></div>
   <h1>Priručnik za trenera</h1>
   <p class="muted">Kako složiti tjedni raspored, riješiti promjene termina i pratiti zaradu – korak po korak.</p>
 
@@ -67,9 +67,9 @@
 
   <h2 id="prijava">2. Ulaz i demo podaci</h2>
   <ul>
-    <li>Na naslovnoj stranici klikni <b>Antonio – trener</b> (izravna adresa: <code>/trener</code>). PIN nije potreban. Na mobitelu: u pregledniku <i>Dijeli → Dodaj na početni zaslon</i> pa se otvara kao aplikacija.</li>
-    <li><b>Klijenti</b> na istoj naslovnoj stranici odaberu svoje ime i vide svoje treninge. Mogu ući i preko osobnog linka.</li>
-    <li>Kad kreneš s pravim klijentima, u <b>Postavkama</b> možeš uključiti <b>zaštitu PIN-om</b>. Tada klijenti ulaze samo preko osobnog linka, a njihova imena se više ne prikazuju na naslovnoj.</li>
+    <li>U trenerski dio ulaziš preko svog <b>tajnog trenerskog linka</b> (nalazi se i u Postavkama → Tvoj trenerski link). Spremi ga i ne dijeli. Na mobitelu: u pregledniku <i>Dijeli → Dodaj na početni zaslon</i> pa se otvara kao aplikacija.</li>
+    <li>Izgubiš li link, otvori adresu <code>/trener</code> i uđi <b>rezervnim PIN-om</b> (mijenja se u Postavkama).</li>
+    <li><b>Klijenti</b> imaju svaki svoj osobni link i vide <b>samo svoje</b> treninge – nikad tuđe, ni popis klijenata. Naslovna stranica aplikacije ne prikazuje ništa osim uputa.</li>
     <li>Na početku su u aplikaciji <b>demo klijenti</b> (Ivana, Marko, Petra, Luka…) s 6 tjedana povijesti – za isprobavanje. Njima se ništa stvarno ne šalje.</li>
     <li>Kad si spreman: <b>Postavke → Podaci → Kreni s pravim podacima</b>. Briše demo klijente i treninge, a zadržava tvoje postavke (radno vrijeme, pravila, ciljeve, PIN).</li>
   </ul>
@@ -171,7 +171,7 @@
     <li><b>Neradni dani / godišnji</b>: datumi odvojeni zarezom, npr. <code>2026-12-24, 2026-12-25</code>.</li>
     <li><b>Pravila otkazivanja</b>: do koliko sati prije je besplatno, postotak naplate kasnog otkazivanja i nedolaska, koliko najkasnije klijent može tražiti termin.</li>
     <li><b>Trajanje treninga</b> i <b>korak termina</b> (npr. 60/60 ili 60/30 ako želiš i polusatne početke).</li>
-    <li><b>Lokacija</b> (ide u kalendar), <b>podsjetnik</b>, <b>ciljevi</b>, <b>zaštita PIN-om</b> (uključi/isključi) i promjena PIN-a.</li>
+    <li><b>Lokacija</b> (ide u kalendar), <b>podsjetnik</b>, <b>ciljevi</b>, <b>tvoj trenerski link</b> (kopiraj ili napravi novi) i rezervni PIN.</li>
     <li><b>Podaci</b>: „Kreni s pravim podacima” ili „Vrati demo podatke”.</li>
   </ul>
 
@@ -180,7 +180,7 @@
   <div class="card">
     <h3 style="margin-top:0">Tvoji treninzi u aplikaciji Coach</h3>
     <ol>
-      <li>Otvori adresu aplikacije i odaberi svoje ime (ili otvori osobni link koji ti je trener poslao). Spremi stranicu u favorite ili na početni zaslon.</li>
+      <li>Otvori osobni link koji ti je trener poslao – samo ti ga imaš i vidiš samo svoje treninge. Spremi stranicu u favorite ili na početni zaslon.</li>
       <li><b>Dodaj u kalendar</b> → iPhone/Apple ili Google. Treninzi i sve promjene od sada su ti u kalendaru, s podsjetnikom.</li>
       <li><b>Promijeni</b> – odaberi do 3 slobodna termina koji ti odgovaraju. Trener potvrđuje jedan; do tada vrijedi stari termin.</li>
       <li><b>Otkaži</b> – do 24 h prije besplatno, kasnije se naplaćuje prema pravilima (vidiš ih na dnu stranice).</li>

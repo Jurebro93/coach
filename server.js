@@ -35,7 +35,6 @@ function readBody(req) {
 }
 
 const requireTrainer = (req) => {
-  if (!db().settings.requirePin) return; // bez PIN-a: trenerski dio je otvoren (adresa nije javno objavljena)
   const t = (req.headers.authorization || '').replace(/^Bearer /, '');
   if (!t || t !== db().settings.trainerToken) { const e = new L.AppError('Nisi prijavljen'); e.status = 401; throw e; }
 };
@@ -49,15 +48,8 @@ const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const check = (cond, msg) => { if (!cond) throw new L.AppError(msg); };
 
 // ---------- javno: naslovna stranica ----------
-route('GET', '/api/public', (req, res) => {
-  const d = db();
-  json(res, 200, {
-    trainerName: d.settings.trainerName, requirePin: !!d.settings.requirePin,
-    // uz uključen PIN klijenti ulaze samo preko osobnog linka
-    clients: d.settings.requirePin ? [] : d.clients.filter((c) => c.active).map((c) => ({ name: c.name, token: c.token }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-  });
-});
+// Naslovna ne otkriva ništa: ni klijente ni ulaz za trenera. Svatko ulazi samo preko svog tajnog linka.
+route('GET', '/api/public', (req, res) => json(res, 200, { trainerName: db().settings.trainerName }));
 
 // ---------- prijedlozi (feedback) ----------
 route('GET', '/api/feedback', (req, res) => {
@@ -282,7 +274,6 @@ route('PATCH', '/api/settings', async (req, res, p, b) => {
   if (b.workingHours) st.workingHours = b.workingHours;
   if (b.blockedDates) st.blockedDates = b.blockedDates.filter(isDate);
   if (b.pin) st.trainerPin = String(b.pin);
-  if (b.requirePin !== undefined) { check(!b.requirePin || st.trainerPin, 'Prvo postavi PIN'); st.requirePin = !!b.requirePin; }
   store.save();
   json(res, 200, { ...st, trainerPin: undefined });
 });
@@ -294,10 +285,18 @@ route('POST', '/api/reset', async (req, res, p, b) => {
   check(['demo', 'empty'].includes(b.mode), 'Nepoznat način');
   const keep = { trainerPin: d.settings.trainerPin, trainerToken: d.settings.trainerToken, calendarToken: d.settings.calendarToken };
   const next = b.mode === 'demo' ? seed() : { ...d, clients: [], recurring: [], sessions: [], requests: [], payments: [], notifications: [], publishedWeeks: [] };
-  Object.assign(next.settings, keep, { requirePin: d.settings.requirePin });
+  Object.assign(next.settings, keep);
   next.feedback = d.feedback || []; // prijedlozi se nikad ne brišu
   store.replace(next);
   json(res, 200, { ok: true });
+});
+
+route('POST', '/api/trainer-link/regenerate', (req, res) => {
+  // novi tajni trenerski link; stari prestaje raditi
+  requireTrainer(req);
+  db().settings.trainerToken = newToken();
+  store.save();
+  json(res, 200, { token: db().settings.trainerToken });
 });
 
 route('POST', '/api/notifications/read', (req, res) => {
@@ -417,7 +416,7 @@ function baseUrl(req) {
 // ---------- statika ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 function serveStatic(res, pathname) {
-  let file = pathname === '/' ? '/home.html' : pathname === '/trener' ? '/index.html' : pathname;
+  let file = pathname === '/' ? '/home.html' : /^\/trener(\/[\w-]+)?$/.test(pathname) ? '/index.html' : pathname;
   if (/^\/c\/[\w-]+$/.test(pathname)) file = '/client.html';
   if (pathname === '/vodic') file = '/vodic.html';
   const full = path.join(ROOT, 'public', path.normalize(file).replace(/^(\.\.[/\\])+/, ''));
@@ -450,6 +449,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   const d = db();
-  console.log(`Coach radi na http://localhost:${PORT}  (trener: /trener${d.settings.requirePin ? ', zaštićeno PIN-om' : ', bez PIN-a'})`);
+  console.log(`Coach radi na http://localhost:${PORT}  (trenerski link: /trener/<tajni-token>, vidi Postavke)`);
   console.log(`Primjer klijentskog linka: http://localhost:${PORT}/c/${d.clients[0]?.token}`);
 });

@@ -5,8 +5,11 @@ import {
 } from './common.js';
 import { mountGuide, track, renderLearn, guideComplete, guideProgress, refreshGuide } from './guide.js';
 
+// Trener ulazi preko tajnog linka /trener/<token>; token se pamti u pregledniku.
+const linkToken = location.pathname.match(/^\/trener\/([\w-]+)$/)?.[1];
+if (linkToken) localStorage.setItem('coachToken', linkToken);
 const S = {
-  token: localStorage.getItem('coachToken'),
+  token: linkToken || localStorage.getItem('coachToken'),
   tab: localStorage.getItem('coachTab') || 'schedule',
   week: null,
   data: null,
@@ -26,7 +29,7 @@ const feedLink = (c) => `${origin}/cal/c/${c.token}.ics`;
 function renderLogin() {
   $('#app').innerHTML = `<div class="login">
     <div class="logo" style="font-size:28px;margin-bottom:6px">Coach<span>.</span></div>
-    <p class="muted">Tjedni raspored treninga</p>
+    <p class="muted">Otvori svoj osobni trenerski link.<br>Ako si ga izgubio, uđi PIN-om:</p>
     <form class="card" id="loginForm">
       <label>PIN trenera<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" autofocus required></label>
       <button class="primary" style="width:100%;justify-content:center">Prijava</button>
@@ -35,6 +38,7 @@ function renderLogin() {
     e.preventDefault();
     const { token } = await api('/api/login', { method: 'POST', body: { pin: e.target.pin.value } });
     S.token = token; localStorage.setItem('coachToken', token);
+    history.replaceState(null, '', `/trener/${token}`);
     boot();
   });
 }
@@ -65,11 +69,10 @@ function renderShell() {
       <div class="spacer"></div>
       <button class="small" id="fbBtn" title="Predloži što dodati u aplikaciju">💡 Prijedlog</button>
       <button class="icon" id="bell" title="Obavijesti">🔔<span class="badge hidden" id="bellCount"></span></button>
-      ${S.data.settings.requirePin ? '<button class="ghost small" id="logout">Odjava</button>' : '<a class="btn ghost small" href="/" title="Naslovna: ulaz za trenera i klijente">⇄ Naslovna</a>'}
+
     </div></div>
     <main id="view"></main>`;
   $$('nav.tabs button').forEach((b) => { b.onclick = () => { S.tab = b.dataset.tab; localStorage.setItem('coachTab', S.tab); render(); }; });
-  $('#logout')?.addEventListener('click', () => { localStorage.removeItem('coachToken'); S.token = null; renderLogin(); });
   $('#bell').onclick = showNotifications;
   $('#fbBtn').onclick = feedbackModal;
   const goTab = (t) => { S.tab = t; localStorage.setItem('coachTab', t); render(); };
@@ -616,9 +619,7 @@ function renderSettings() {
         <div class="row"><label style="flex:1">Trajanje treninga (min)<input name="defaultDuration" type="number" value="${st.defaultDuration}"></label>
         <label style="flex:1">Korak termina (min)<input name="slotStep" type="number" value="${st.slotStep}"></label></div>
         <label>Podsjetnik u kalendaru (min prije)<input name="reminderMinutes" type="number" value="${st.reminderMinutes}"></label>
-        <label class="check"><input type="checkbox" name="requirePin" ${st.requirePin ? 'checked' : ''}> Zaštiti trenerski dio PIN-om</label>
-        <p class="small muted" style="margin-top:-4px">Bez PIN-a svatko s adresom može ući kao trener. Uključi kad kreneš s pravim klijentima. Uz PIN klijenti ulaze samo preko osobnog linka.</p>
-        <label>Novi PIN (ostavi prazno za bez promjene)<input name="pin" type="password" inputmode="numeric"></label>
+        <label>Rezervni PIN – za ulaz ako izgubiš link (prazno = bez promjene)<input name="pin" type="password" inputmode="numeric"></label>
       </div>
       <div class="card">
         <h2>Pravila otkazivanja</h2>
@@ -644,6 +645,12 @@ function renderSettings() {
         <a class="btn" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(trainerFeed.replace(/^https?:/, 'webcal:'))}">Google Calendar</a></div>
       </div>
       <div><button class="primary">Spremi postavke</button></div>
+      <div class="card">
+        <h2>Tvoj trenerski link</h2>
+        <p class="small muted">Samo preko ovog linka se ulazi u trenerski dio. Spremi ga (npr. na početni zaslon mobitela) i <b>ne dijeli ga</b>. Klijenti imaju svaki svoj link i vide samo svoje treninge.</p>
+        <input readonly id="myLink" value="${origin}/trener/${S.token}" onclick="this.select()">
+        <div class="row" style="margin-top:8px"><button type="button" id="copyMyLink">Kopiraj</button><button type="button" class="ghost" id="newMyLink">Novi link (stari prestaje raditi)</button></div>
+      </div>
       <div class="card">
         <h2>Podaci</h2>
         <p class="small muted">Isprobavaš s demo klijentima? Kad budeš spreman, kreni s pravim podacima – postavke ostaju, demo klijenti i treninzi se brišu.</p>
@@ -672,12 +679,19 @@ function renderSettings() {
       workingHours, blockedDates: f.blocked.value.split(',').map((s) => s.trim()).filter(Boolean),
     };
     if (f.pin.value) body.pin = f.pin.value;
-    body.requirePin = f.requirePin.checked;
     await call('/api/settings', { method: 'PATCH', body });
     toast('Postavke spremljene'); track('settings'); refresh();
   });
   $$('#trainerCal a').forEach((a) => a.addEventListener('click', () => track('trainerFeed')));
   $('#resetDemo').onclick = guard(() => resetData('demo'));
+  $('#copyMyLink').onclick = () => { navigator.clipboard.writeText($('#myLink').value); toast('Link kopiran'); };
+  $('#newMyLink').onclick = guard(async () => {
+    if (!confirm('Napraviti novi trenerski link? Stari link prestaje raditi na svim uređajima.')) return;
+    const { token } = await call('/api/trainer-link/regenerate', { method: 'POST' });
+    S.token = token; localStorage.setItem('coachToken', token);
+    history.replaceState(null, '', `/trener/${token}`);
+    toast('Novi link je spreman – spremi ga'); renderSettings();
+  });
   $('#resetEmpty').onclick = guard(() => resetData('empty'));
 }
 

@@ -12,7 +12,7 @@ const feedHttp = `${location.origin}/cal/c/${token}.ics`;
 const feedWebcal = feedHttp.replace(/^https?:/, 'webcal:');
 
 async function load() {
-  try { D = await api(base); localStorage.setItem('coachLastClient', JSON.stringify({ name: D.client.name, token })); render(); }
+  try { D = await api(base); render(); }
   catch (e) { $('#app').innerHTML = `<div class="card" style="margin-top:20vh;text-align:center"><h2>Link nije važeći</h2><p class="muted">${esc(e.message)}. Zatraži novi link od trenera.</p></div>`; }
 }
 
@@ -41,7 +41,7 @@ function render() {
   const bal = D.stats.balance;
 
   $('#app').innerHTML = `
-    <div class="row" style="margin-bottom:14px"><div class="logo">Coach<span>.</span></div><div class="spacer"></div><a class="muted small" href="/" title="Nisi ${esc(first)}? Odaberi svoje ime">⇄ Promijeni</a></div>
+    <div class="row" style="margin-bottom:14px"><div class="logo">Coach<span>.</span></div><div class="spacer"></div><span class="muted small">trener: ${esc(t.name)}</span></div>
     <h1 style="font-size:24px;margin-bottom:14px">Bok, ${esc(first)} 👋</h1>
 
     ${next ? `<div class="hero">

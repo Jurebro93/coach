@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Coach – treninzi</title>
   <meta name="theme-color" content="#0f9d7a">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -12,31 +13,10 @@
   <div class="home">
     <div class="logo" style="font-size:30px">Coach<span>.</span></div>
     <p class="muted" style="margin-top:4px">Raspored treninga</p>
-    <div id="last"></div>
-    <a class="home-card trainer" href="/trener" id="trainerCard">
-      <span class="home-ico">🏋️</span>
-      <span><b id="trainerName">Trener</b><br><span class="muted small">Raspored, klijenti, zarada</span></span>
-      <span class="home-arrow">→</span>
-    </a>
-    <h2 style="margin:28px 0 10px">Klijent si? Odaberi svoje ime</h2>
-    <div id="clients" class="home-clients"><p class="muted">Učitavam…</p></div>
-    <p class="small muted" style="margin-top:28px"><a href="/vodic">📖 Priručnik</a></p>
+    <div class="card" style="margin-top:28px;text-align:left">
+      <h3>Tražiš svoje treninge?</h3>
+      <p class="muted" style="margin-bottom:0">Otvori <b>osobni link</b> koji ti je poslao trener (npr. na WhatsAppu). Svaki klijent ima svoj link i vidi samo svoje treninge.</p>
+    </div>
   </div>
-  <script type="module">
-    import { api, esc, hue } from '/common.js';
-    const d = await api('/api/public');
-    document.getElementById('trainerName').textContent = `${d.trainerName} – trener`;
-    const box = document.getElementById('clients');
-    box.innerHTML = d.requirePin
-      ? '<p class="muted">Uđi preko osobnog linka koji ti je poslao trener.</p>'
-      : d.clients.map((c) => `<a class="home-client" href="/c/${encodeURIComponent(c.token)}"><span class="dot" style="--h:${hue(c.token)}"></span>${esc(c.name)}</a>`).join('')
-        || '<p class="muted">Još nema klijenata.</p>';
-    try {
-      const last = JSON.parse(localStorage.getItem('coachLastClient'));
-      if (last && d.clients.some((c) => c.token === last.token)) {
-        document.getElementById('last').innerHTML = `<a class="btn primary" style="margin-top:18px" href="/c/${encodeURIComponent(last.token)}">Nastavi kao ${esc(last.name)} →</a>`;
-      }
-    } catch {}
-  </script>
 </body>
 </html>

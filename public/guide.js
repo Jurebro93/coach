@@ -69,7 +69,7 @@ export const TASKS = [
   // --- očima klijenta ---
   { id: 'openClient', needs: ['openClient'], where: 'trainer', tab: 'clients', show: 'tr.click', title: 'Pogledaj aplikaciju očima klijenta',
     text: `Otvori karticu <b>Klijenti</b> i klikni klijenta kojem si upravo poslao prijedlog. U dijelu <b>Pristup i kalendar</b> klikni njegov <b>osobni link</b>.<br><br>
-      To je ono što klijent vidi na mobitelu – bez računa i lozinke. Klijenti mogu ući i preko naslovne stranice aplikacije: odaberu svoje ime i vide svoje treninge. Otvorit će se u novoj kartici, a vodič ide s tobom.`,
+      To je ono što klijent vidi na mobitelu – bez računa i lozinke. <b>Svaki klijent ima svoj link i vidi samo svoje treninge</b>, nikad tuđe. Otvorit će se u novoj kartici, a vodič ide s tobom.`,
     done: 'Sad si u ulozi klijenta.' },
   { id: 'c_proposal', needs: ['c_proposal'], where: 'client', show: '.proposal', title: 'Kao klijent: prihvati prijedlog',
     text: `Na vrhu je narančasta kartica s tvojim prijedlogom. Klikni jedan od ponuđenih termina (✓).`,

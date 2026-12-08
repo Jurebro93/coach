@@ -4,7 +4,7 @@ MVP aplikacija za trenera (Antonio) koji vikendom slaže raspored za idući tjed
 i za klijente koji trebaju znati kad im je trening, dobiti ga u kalendar i moći zatražiti promjenu.
 
 ```bash
-npm start            # http://localhost:3000  (trener: /trener)
+npm start            # http://localhost:3000/trener  (PIN 1234; tajni trenerski link je u Postavkama)
 npm test             # testovi poslovne logike
 npm run reset        # vrati demo podatke
 ```
@@ -13,7 +13,10 @@ Nema vanjskih ovisnosti (Node ≥ 20, bez `npm install`). Podaci se spremaju u `
 pri prvom pokretanju generiraju se demo podaci (8 klijenata, 6 tjedana povijesti). U konzoli
 servera ispisuje se primjer klijentskog linka.
 
-**Javna probna verzija:** https://coach-1976.onrender.com (naslovna: trener ili odabir klijenta) · trener: `/trener` · priručnik: `/vodic`
+**Javna probna verzija:** https://coach-1976.onrender.com · priručnik: `/vodic`
+
+Pristup je samo preko tajnih linkova: trener `/trener/<token>` (u Postavkama; rezervno `/trener` + PIN),
+svaki klijent `/c/<token>` i vidi samo svoje treninge. Naslovna ne prikazuje ni klijente ni ulaz za trenera.
 
 Početni ekran trenera je **🎓 Nauči koristiti aplikaciju**: 23 zadatka u obliku chata koji vode kroz sve
 funkcije i sami se označe kad ih napraviš (uključujući zadatke „očima klijenta”). Dok nisu svi gotovi,
@@ -24,7 +27,7 @@ aplikacija se otvara na tom ekranu. Gumb **💡 Prijedlog** sprema ideje trenera
 - Bez `DATABASE_URL` podaci idu u `data/db.json`; s njim u Postgres (tablica `coach_state`), pa preživljavaju restart.
 - Besplatni servis se uspava nakon ~15 min neaktivnosti; prvo otvaranje nakon toga traje ~1 min.
 - Besplatna Render baza **istječe nakon 30 dana** – prije toga je treba prebaciti na plaćeni plan ili izvesti podatke.
-- PIN je po zadanom isključen; uključuje se u Postavkama (tada klijenti ulaze samo preko osobnog linka). `TRAINER_PIN` pri prvom pokretanju odmah uključuje zaštitu.
+- Rezervni PIN (za `/trener` ako se izgubi link) mijenja se u Postavkama; `TRAINER_PIN` ga postavlja pri prvom pokretanju.
 
 ---
 
