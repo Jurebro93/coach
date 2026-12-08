@@ -10,7 +10,7 @@ import * as L from './lib/logic.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
-const store = createStore(process.env.DB_FILE || path.join(ROOT, 'data', 'db.json'), seed);
+const store = await createStore({ file: process.env.DB_FILE || path.join(ROOT, 'data', 'db.json'), databaseUrl: process.env.DATABASE_URL }, seed);
 const db = () => store.db;
 
 // ---------- mini router ----------
@@ -254,6 +254,18 @@ route('PATCH', '/api/settings', async (req, res, p, b) => {
   json(res, 200, { ...st, trainerPin: undefined });
 });
 
+route('POST', '/api/reset', async (req, res, p, b) => {
+  // demo: vrati demo podatke; empty: zadrži postavke, obriši klijente i termine (početak prave upotrebe)
+  requireTrainer(req);
+  const d = db();
+  check(['demo', 'empty'].includes(b.mode), 'Nepoznat način');
+  const keep = { trainerPin: d.settings.trainerPin, trainerToken: d.settings.trainerToken, calendarToken: d.settings.calendarToken };
+  const next = b.mode === 'demo' ? seed() : { ...d, clients: [], recurring: [], sessions: [], requests: [], payments: [], notifications: [], publishedWeeks: [] };
+  Object.assign(next.settings, keep);
+  store.replace(next);
+  json(res, 200, { ok: true });
+});
+
 route('POST', '/api/notifications/read', (req, res) => {
   requireTrainer(req);
   for (const n of db().notifications) if (n.to === 'trainer') n.read = true;
@@ -373,6 +385,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 function serveStatic(res, pathname) {
   let file = pathname === '/' ? '/index.html' : pathname;
   if (/^\/c\/[\w-]+$/.test(pathname)) file = '/client.html';
+  if (pathname === '/vodic') file = '/vodic.html';
   const full = path.join(ROOT, 'public', path.normalize(file).replace(/^(\.\.[/\\])+/, ''));
   if (!full.startsWith(path.join(ROOT, 'public')) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Nije pronađeno');

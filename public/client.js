@@ -2,6 +2,7 @@ import {
   $, $$, esc, api, toast, modal, guard, slotPicker,
   toMs, addDays, weekday, weekStart, DAYS_SHORT, MONTHS, dmy, fmtSlot, fmtLong, money, relTime, statusChip,
 } from './common.js';
+import { mountGuide, track } from './guide.js';
 
 const token = location.pathname.split('/').pop();
 const base = `/api/c/${token}`;
@@ -73,7 +74,7 @@ function render() {
       ${upcoming.map((s) => sessRow(s, true)).join('') || '<p class="muted">Nema zakazanih treninga.</p>'}
     </div>
 
-    <div class="card"><h3>Dodaj u kalendar</h3>
+    <div class="card" id="calCard"><h3>Dodaj u kalendar</h3>
       <p class="small muted" style="margin-top:4px">Pretplati se jednom – svi treninzi (i promjene) automatski se pojavljuju u tvom kalendaru, s podsjetnikom.</p>
       <div class="row">
         <a class="btn primary" href="${feedWebcal}">iPhone / Apple</a>
@@ -110,7 +111,7 @@ function render() {
     const id = el.dataset.req;
     $$('[data-accept]', el).forEach((b) => { b.onclick = guard(async () => {
       await api(`${base}/requests/${id}/resolve`, { method: 'POST', body: { action: 'accept', slot: b.dataset.accept } });
-      toast('Termin promijenjen ✓'); load();
+      toast('Termin promijenjen ✓'); track('c_proposal'); load();
     }); });
     $('[data-decline]', el).onclick = guard(async () => {
       const message = prompt('Poruka treneru (nije obavezno):'); if (message === null) return;
@@ -119,7 +120,8 @@ function render() {
     });
   });
   $('#readAll')?.addEventListener('click', guard(async () => { await api(`${base}/notifications/read`, { method: 'POST' }); load(); }));
-  $('#copyFeed').onclick = () => { navigator.clipboard.writeText(feedHttp); toast('Link kopiran'); };
+  $('#copyFeed').onclick = () => { navigator.clipboard.writeText(feedHttp); toast('Link kopiran'); track('c_calendar'); };
+  $$('#calCard a').forEach((a) => a.addEventListener('click', () => track('c_calendar')));
   $('#extra').onclick = () => extraModal();
   $('#wantsExtra').onchange = guard(async (e) => {
     await api(`${base}/prefs`, { method: 'PATCH', body: { wantsExtra: e.target.checked } });
@@ -147,7 +149,7 @@ async function moveModal(s) {
     const slots = picker.get();
     if (!slots.length) return toast('Odaberi barem jedan termin', 'err');
     await api(`${base}/requests`, { method: 'POST', body: { type: 'reschedule', sessionId: s.id, slots, note: $('#note', m.el).value } });
-    m.close(); toast('Zahtjev poslan treneru'); load();
+    m.close(); toast('Zahtjev poslan treneru'); track('c_request'); load();
   });
 }
 
@@ -163,7 +165,7 @@ async function extraModal() {
     const slots = picker.get();
     if (!slots.length) return toast('Odaberi barem jedan termin', 'err');
     await api(`${base}/requests`, { method: 'POST', body: { type: 'extra', slots, note: $('#note', m.el).value } });
-    m.close(); toast('Zahtjev poslan'); load();
+    m.close(); toast('Zahtjev poslan'); track('c_extra'); load();
   });
 }
 
@@ -180,9 +182,9 @@ function cancelModal(s) {
   $('#toMove', m.el)?.addEventListener('click', (e) => { e.preventDefault(); m.close(); moveModal(s); });
   $('#go', m.el).onclick = guard(async () => {
     await api(`${base}/sessions/${s.id}/cancel`, { method: 'POST', body: { reason: $('#reason', m.el).value } });
-    m.close(); toast('Trening otkazan'); load();
+    m.close(); toast('Trening otkazan'); track('c_cancel'); load();
   });
 }
 
-load();
+load().then(() => mountGuide({ where: 'client' }));
 setInterval(() => { if (!document.querySelector('.modal-bg') && document.visibilityState === 'visible') load(); }, 60000);

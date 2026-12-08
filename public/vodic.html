@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coach – priručnik</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .doc { max-width: 820px; margin: 0 auto; padding: 24px 18px 80px; }
+    .doc h1 { font-size: 30px; margin: 8px 0 6px; }
+    .doc h2 { font-size: 22px; margin: 40px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .doc h3 { margin: 22px 0 8px; }
+    .doc p, .doc li { font-size: 15.5px; }
+    .doc li { margin-bottom: 6px; }
+    .toc { columns: 2; padding-left: 18px; }
+    .toc li { break-inside: avoid; }
+    .steps { counter-reset: s; list-style: none; padding: 0; }
+    .steps > li { counter-increment: s; position: relative; padding: 12px 14px 12px 52px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
+    .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+    .tip { background: var(--accent-soft); color: #08574a; border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+    .warn { background: var(--warn-soft); color: #7a5600; border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+    kbd { background: #eef1f4; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; font-family: inherit; font-size: 13.5px; white-space: nowrap; }
+    table.legend-t td { padding: 6px 8px; }
+    .task { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+    .task input { width: 18px; height: 18px; margin-top: 3px; flex-shrink: 0; }
+    .rhythm { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    @media print { .noprint { display: none; } .doc { padding: 0; } .steps > li, .card { break-inside: avoid; } body { background: #fff; } }
+    @media (max-width: 600px) { .toc { columns: 1; } }
+  </style>
+</head>
+<body>
+<div class="doc">
+  <div class="row noprint"><div class="logo">Coach<span>.</span></div><div class="spacer"></div><a class="btn" href="/">Otvori aplikaciju</a><button onclick="print()">🖨 Ispiši</button></div>
+  <h1>Priručnik za trenera</h1>
+  <p class="muted">Kako složiti tjedni raspored, riješiti promjene termina i pratiti zaradu – korak po korak.</p>
+
+  <div class="tip"><b>Najbrže učenje:</b> prijavi se u aplikaciju i klikni <kbd>🎓 Vodič</kbd> dolje desno. Vodič te kroz chat vodi zadatak po zadatak i sam označi svaki zadatak koji napraviš. Ovaj priručnik je isto, samo za čitanje i ispis.</div>
+
+  <ol class="toc">
+    <li><a href="#ritam">Tjedni ritam u 1 minuti</a></li>
+    <li><a href="#prijava">Prijava i demo podaci</a></li>
+    <li><a href="#raspored">Raspored (kalendar)</a></li>
+    <li><a href="#tjedan">Slaganje i objava tjedna</a></li>
+    <li><a href="#trening">Uređivanje jednog treninga</a></li>
+    <li><a href="#zahtjevi">Zahtjevi i prijedlozi</a></li>
+    <li><a href="#otkazivanja">Otkazivanja i pravila</a></li>
+    <li><a href="#klijenti">Klijenti, stalni termini, uplate</a></li>
+    <li><a href="#kalendar">Kalendar na mobitelu</a></li>
+    <li><a href="#zarada">Zarada i ciljevi</a></li>
+    <li><a href="#postavke">Postavke</a></li>
+    <li><a href="#klijent">Što vidi klijent (upute za klijente)</a></li>
+    <li><a href="#zadaci">Zadaci za vježbu (checklista)</a></li>
+    <li><a href="#pitanja">Česta pitanja</a></li>
+  </ol>
+
+  <h2 id="ritam">1. Tjedni ritam u 1 minuti</h2>
+  <div class="rhythm">
+    <div class="card"><h3 style="margin-top:0">📅 Vikend (5 min)</h3>
+      <ol><li>Raspored → <kbd>›</kbd> idući tjedan</li><li><kbd>⟳ Iz stalnih termina</kbd></li><li>Dodaj/pomakni što treba</li><li><kbd>Objavi tjedan</kbd></li><li>WhatsApp onima koji nisu pretplaćeni</li></ol></div>
+    <div class="card" style="margin-top:0"><h3 style="margin-top:0">💬 Tijekom tjedna</h3>
+      <ol><li>Kartica <b>Zahtjevi</b> – jedan klik na termin</li><li><kbd>🔔</kbd> otkazivanja i novosti</li><li>Nakon treninga: <b>Odrađen</b> / <b>Nije došao</b></li></ol></div>
+    <div class="card" style="margin-top:0"><h3 style="margin-top:0">💶 Kraj mjeseca</h3>
+      <ol><li><b>Zarada i ciljevi</b> – pregled i savjeti</li><li>Klijenti – tko duguje → <b>Evidentiraj uplatu</b></li></ol></div>
+  </div>
+
+  <h2 id="prijava">2. Prijava i demo podaci</h2>
+  <ul>
+    <li>Otvori adresu aplikacije i upiši svoj <b>PIN</b>. Na mobitelu: u pregledniku <i>Dijeli → Dodaj na početni zaslon</i> pa se otvara kao aplikacija.</li>
+    <li>Na početku su u aplikaciji <b>demo klijenti</b> (Ivana, Marko, Petra, Luka…) s 6 tjedana povijesti – za isprobavanje. Njima se ništa stvarno ne šalje.</li>
+    <li>Kad si spreman: <b>Postavke → Podaci → Kreni s pravim podacima</b>. Briše demo klijente i treninge, a zadržava tvoje postavke (radno vrijeme, pravila, ciljeve, PIN).</li>
+  </ul>
+
+  <h2 id="raspored">3. Raspored (kalendar)</h2>
+  <p>Glavni ekran. Jedan stupac = jedan dan, svaka boja = jedan klijent.</p>
+  <table class="legend-t">
+    <tr><td><span class="chip st-draft">Nacrt</span></td><td>isprekidani rub – klijent ga <b>ne vidi</b> dok ne objaviš tjedan</td></tr>
+    <tr><td><span class="chip st-scheduled">Zakazano</span></td><td>objavljeno – klijent ga vidi i ima ga u kalendaru</td></tr>
+    <tr><td><span class="chip st-completed">Odrađeno</span></td><td>kvačica ✓ u kutu</td></tr>
+    <tr><td><span class="chip st-cancelled">Otkazano</span></td><td>precrtano, pomaknuto udesno; termin je slobodan</td></tr>
+    <tr><td><span class="chip st-late">Kasno otkazano / nije došao</span></td><td>naplaćuje se po pravilima iz Postavki</td></tr>
+  </table>
+  <ul>
+    <li><b>Prazno polje</b>: prijeđi mišem (ili dodirni) – pojavi se <kbd>+ 18:00</kbd>. Klik = novi trening.</li>
+    <li><b>Narančasti obrub</b> oko treninga = za njega postoji otvoren zahtjev za promjenu.</li>
+    <li><b>Crvena crta</b> = trenutno vrijeme. Iscrtana pozadina = neradni dan.</li>
+    <li>Gore su brojke tjedna: broj treninga vs. cilj, popunjenost, planirana zarada, slobodni termini, otkazivanja.</li>
+  </ul>
+
+  <h2 id="tjedan">4. Slaganje i objava tjedna</h2>
+  <ol class="steps">
+    <li><b>Otvori idući tjedan</b> strelicom <kbd>›</kbd>. <kbd>Danas</kbd> te vraća na tekući tjedan.</li>
+    <li><b>⟳ Iz stalnih termina</b> – svi klijenti sa stalnim terminima upisani su kao nacrti. Ako se dva termina preklapaju ili je dan neradni, aplikacija ga preskoči i pokaže popis preskočenih.</li>
+    <li><b>⧉ Kopiraj prošli tjedan</b> (po želji) – kopira sve treninge prošlog tjedna, korisno za klijente bez stalnog termina.</li>
+    <li><b>Doradi</b>: klikni prazno polje za novi trening, klikni trening za pomicanje ili brisanje.</li>
+    <li><b>Objavi tjedan</b> – nacrti postaju pravi treninzi. Klijenti dobiju obavijest u aplikaciji, a pretplaćenima se treninzi pojave u kalendaru.</li>
+    <li>Nakon objave dobiješ popis klijenata s gumbom <kbd>WhatsApp</kbd> – otvara gotovu poruku s njihovim terminima i osobnim linkom.</li>
+  </ol>
+  <div class="tip">Treninzi koje dodaš u već objavljen tjedan odmah su vidljivi klijentu i on dobije obavijest.</div>
+
+  <h2 id="trening">5. Uređivanje jednog treninga</h2>
+  <p>Klikni trening u kalendaru. Otvara se prozor u kojem možeš:</p>
+  <ul>
+    <li>promijeniti <b>vrijeme, trajanje, bilješku i cijenu</b> → <kbd>Spremi</kbd> (klijent dobije obavijest o premještanju),</li>
+    <li><b>Predloži klijentu drugi termin</b> – vidi <a href="#zahtjevi">Zahtjevi i prijedlozi</a>,</li>
+    <li><b>Otkaži (bez naplate)</b> – kad ti otkazuješ; možeš upisati razlog koji klijent vidi,</li>
+    <li><b>Kasno otkazivanje</b> – ako ti je klijent javio porukom umjesto preko aplikacije,</li>
+    <li>nakon treninga: <b>✓ Odrađen</b> ili <b>Nije došao/la</b>; <b>Vrati</b> poništava otkazivanje,</li>
+    <li><b>WhatsApp</b> – poruka klijentu o tom treningu,</li>
+    <li><b>Obriši</b> – samo za greške. Za otkazivanje koristi „Otkaži” da ostane u statistici.</li>
+  </ul>
+  <p>U prozoru za novi trening gumb <b>Dodaj kao stalni termin</b> sprema ga i za sve buduće tjedne.</p>
+
+  <h2 id="zahtjevi">6. Zahtjevi i prijedlozi</h2>
+  <h3>Klijent traži promjenu ili dodatni trening</h3>
+  <p>Klijent na svom linku bira <b>do 3 slobodna termina</b> (vidi samo slobodne, nikad tuđe treninge). Zahtjev stiže u karticu <b>Zahtjevi</b> (crveni broj).</p>
+  <ul>
+    <li>Klikni <kbd>✓ termin</kbd> koji ti odgovara – trening se premjesti (ili se doda dodatni trening), klijent dobije obavijest.</li>
+    <li>Precrtan termin = u međuvremenu ga je netko zauzeo.</li>
+    <li><kbd>Odbij</kbd> – možeš napisati poruku, klijent je vidi.</li>
+    <li>Dok ne potvrdiš, klijentu vrijedi stari termin.</li>
+  </ul>
+  <h3>Ti predlažeš klijentu</h3>
+  <ol class="steps">
+    <li>Klikni budući trening → <b>Predloži klijentu drugi termin</b>.</li>
+    <li>Označi 1–3 slobodna termina, po želji napiši poruku → <b>Pošalji prijedlog</b>.</li>
+    <li>Klijent na svom linku vidi narančastu karticu i klikne termin koji mu paše. Ti dobiješ obavijest, trening se premjesti.</li>
+    <li>Nudi se i gumb za WhatsApp poruku, ako klijent ne gleda aplikaciju često.</li>
+  </ol>
+
+  <h2 id="otkazivanja">7. Otkazivanja i pravila</h2>
+  <ul>
+    <li>Klijent otkazuje sam, preko svog linka. Ako je do treninga <b>manje od 24 h</b> (mijenja se u Postavkama), vidi upozorenje koliko će platiti i ponudu da radije premjesti termin.</li>
+    <li>Kasno otkazivanje automatski se označi kao <span class="chip st-late">Kasno otkazano</span> i naplati prema tvom postotku (npr. 50%).</li>
+    <li>Oslobođeni termin <b>automatski se nudi</b> klijentima koji su označili „želim dodatne termine” (★). Oni ga mogu zatražiti jednim klikom.</li>
+    <li>Sva otkazivanja vidiš pod <kbd>🔔</kbd>. U Klijentima i Zaradi vidiš tko često otkazuje.</li>
+  </ul>
+
+  <h2 id="klijenti">8. Klijenti, stalni termini, uplate</h2>
+  <ul>
+    <li><b>+ Novi klijent</b>: ime, cijena treninga, mobitel (za WhatsApp), cilj, oznaka „želi dodatne termine”.</li>
+    <li><b>Stalni termini</b>: u prozoru klijenta odaberi dan i vrijeme → <kbd>+ Dodaj</kbd>. Koriste se za „Iz stalnih termina”. ✕ uklanja termin.</li>
+    <li><b>Osobni link</b>: klijentu ga pošalji jednom (<kbd>Pošalji na WhatsApp</kbd> ili <kbd>Kopiraj link</kbd>). Link je kao ključ – ne treba lozinka. <kbd>Novi link</kbd> poništava stari (npr. ako je proslijeđen nekome).</li>
+    <li><b>Plaćanja</b>: stanje = uplate − naplativi treninzi (odrađeni, kasno otkazani, nedolasci). Crveno = duguje. Upiši iznos → <kbd>Evidentiraj uplatu</kbd>.</li>
+    <li><b>Deaktiviraj</b> – klijent koji je prestao dolaziti. Povijest ostaje, link prestaje raditi.</li>
+    <li>U tablici vidiš dolaznost i postotak otkazivanja u zadnjih 8 tjedana.</li>
+  </ul>
+
+  <h2 id="kalendar">9. Kalendar na mobitelu</h2>
+  <ul>
+    <li><b>Tvoj kalendar</b>: Postavke → Tvoj kalendar → <kbd>Apple / iPhone</kbd> ili <kbd>Google Calendar</kbd>. Vidiš sve objavljene treninge s imenima klijenata.</li>
+    <li><b>Kalendar klijenta</b>: klijent na svom linku klikne „Dodaj u kalendar”. To je <b>pretplata</b>: novi treninzi, premještanja i otkazivanja ažuriraju se sami, s podsjetnikom 2 h prije.</li>
+  </ul>
+  <div class="warn">Google kalendar osvježava pretplate sporo (nekoliko sati, nekad i do 24 h). Apple je brži. Za promjene u zadnji čas klijent ionako dobije obavijest na svom linku, a ti mu možeš poslati i WhatsApp.</div>
+
+  <h2 id="zarada">10. Zarada i ciljevi</h2>
+  <ul>
+    <li><b>Ciljevi</b>: tjedna zarada, broj treninga tjedno, mjesečna zarada. Tamni dio trake = zarađeno, svijetli = zakazano.</li>
+    <li><b>Brojke</b>: zarađeno, prognoza, <b>izgubljeno otkazivanjima</b>, popunjenost, sati rada.</li>
+    <li><b>Graf 8 tjedana</b>: zeleno zarađeno, svijetlo zakazano, crveno izgubljeno.</li>
+    <li><b>Savjeti</b>: koliko treninga fali do cilja, tko često otkazuje, tko duguje.</li>
+    <li><kbd>Ponudi slobodne termine</kbd>: popis slobodnih termina + WhatsApp poruka klijentima koji žele dodatne treninge. Brz način da popuniš rupe.</li>
+  </ul>
+
+  <h2 id="postavke">11. Postavke</h2>
+  <ul>
+    <li><b>Radno vrijeme</b> po danu, npr. <code>07:00-12:00, 16:00-21:00</code>. Prazno = ne radiš taj dan.</li>
+    <li><b>Neradni dani / godišnji</b>: datumi odvojeni zarezom, npr. <code>2026-12-24, 2026-12-25</code>.</li>
+    <li><b>Pravila otkazivanja</b>: do koliko sati prije je besplatno, postotak naplate kasnog otkazivanja i nedolaska, koliko najkasnije klijent može tražiti termin.</li>
+    <li><b>Trajanje treninga</b> i <b>korak termina</b> (npr. 60/60 ili 60/30 ako želiš i polusatne početke).</li>
+    <li><b>Lokacija</b> (ide u kalendar), <b>podsjetnik</b>, <b>ciljevi</b>, promjena <b>PIN-a</b>.</li>
+    <li><b>Podaci</b>: „Kreni s pravim podacima” ili „Vrati demo podatke”.</li>
+  </ul>
+
+  <h2 id="klijent">12. Što vidi klijent – upute za klijente</h2>
+  <p>Ovaj dio možeš proslijediti klijentima.</p>
+  <div class="card">
+    <h3 style="margin-top:0">Tvoji treninzi u aplikaciji Coach</h3>
+    <ol>
+      <li>Otvori link koji ti je trener poslao (spremi ga u favorite ili na početni zaslon).</li>
+      <li><b>Dodaj u kalendar</b> → iPhone/Apple ili Google. Treninzi i sve promjene od sada su ti u kalendaru, s podsjetnikom.</li>
+      <li><b>Promijeni</b> – odaberi do 3 slobodna termina koji ti odgovaraju. Trener potvrđuje jedan; do tada vrijedi stari termin.</li>
+      <li><b>Otkaži</b> – do 24 h prije besplatno, kasnije se naplaćuje prema pravilima (vidiš ih na dnu stranice).</li>
+      <li><b>Želiš dodatni trening?</b> → Slobodni termini. Uključi „Javi mi kad se oslobodi termin” da dobiješ obavijest kad netko otkaže.</li>
+      <li>Kad trener predloži novi termin, vidiš narančastu karticu – klikni termin koji ti paše.</li>
+    </ol>
+  </div>
+
+  <h2 id="zadaci">13. Zadaci za vježbu (checklista)</h2>
+  <p class="muted">Isti zadaci kao u <kbd>🎓 Vodiču</kbd> u aplikaciji. Kvačice se pamte u ovom pregledniku.</p>
+  <div id="tasks"></div>
+
+  <h2 id="pitanja">14. Česta pitanja</h2>
+  <h3>Mogu li imati 2 klijenta u istom terminu?</h3>
+  <p>Aplikacija ne dopušta preklapanje (trening 1 na 1). Mali grupni treninzi su na popisu za sljedeću verziju.</p>
+  <h3>Klijent kaže da ne vidi promjenu u kalendaru.</h3>
+  <p>Google osvježava sporo. Na svom linku klijent uvijek vidi točno stanje. Za hitne promjene pošalji i WhatsApp.</p>
+  <h3>Netko je dobio tuđi link.</h3>
+  <p>Klijenti → otvori klijenta → <kbd>Novi link</kbd>, pa mu pošalji novi. Stari prestaje raditi (i pretplata na kalendar, treba je ponoviti).</p>
+  <h3>Pogriješio sam status treninga.</h3>
+  <p>Otvori trening i klikni <kbd>Vrati</kbd> ili odaberi ispravan status.</p>
+  <h3>Gdje su podaci?</h3>
+  <p>Na serveru aplikacije, u bazi. Ovo je probna verzija – za pravu upotrebu planiraju se trajni hosting, automatske obavijesti i online plaćanje.</p>
+</div>
+<script type="module">
+  import { TASKS } from '/guide.js';
+  const st = JSON.parse(localStorage.getItem('coachGuide') || '{"done":{}}');
+  const where = { trainer: 'u aplikaciji', client: 'na klijentskoj stranici' };
+  document.getElementById('tasks').innerHTML = TASKS.map((t, i) => {
+    const done = t.needs.every((e) => st.done?.[e]);
+    const text = t.text.replace(/<br\s*\/?>/g, ' ').replace(/<span class="muted">.*?<\/span>/g, '');
+    return `<label class="task"><input type="checkbox" ${done ? 'checked' : ''} disabled><span><b>${i + 1}. ${t.title}</b> <span class="muted small">(${where[t.where]})</span><br><span class="small">${text}</span></span></label>`;
+  }).join('');
+</script>
+</body>
+</html>

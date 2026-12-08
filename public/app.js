@@ -3,6 +3,7 @@ import {
   toMs, addDays, addMinutes, weekday, weekStart, minutesOf, hhmm,
   DAYS, DAYS_SHORT, dmy, fmtSlot, fmtLong, money, pct, STATUS, statusChip, hue,
 } from './common.js';
+import { mountGuide, track } from './guide.js';
 
 const S = {
   token: localStorage.getItem('coachToken'),
@@ -68,6 +69,7 @@ function renderShell() {
   $$('nav.tabs button').forEach((b) => { b.onclick = () => { S.tab = b.dataset.tab; localStorage.setItem('coachTab', S.tab); render(); }; });
   $('#logout').onclick = () => { localStorage.removeItem('coachToken'); S.token = null; renderLogin(); };
   $('#bell').onclick = showNotifications;
+  mountGuide({ where: 'trainer', goTab: (t) => { S.tab = t; localStorage.setItem('coachTab', t); render(); } });
 }
 
 async function refresh() { await load(); render(); }
@@ -82,6 +84,7 @@ function render() {
 }
 
 function showNotifications() {
+  track('bell');
   const list = S.data.notifications;
   modal('Obavijesti', list.length ? `<ul class="feed">${list.map((n) => `<li class="${n.read ? '' : 'unread'}">${esc(n.text)}<time>${fmtSlot(n.createdAt)}</time></li>`).join('')}</ul>` : '<p class="muted">Nema obavijesti.</p>');
   call('/api/notifications/read', { method: 'POST' }).then(refresh).catch(() => {});
@@ -179,13 +182,14 @@ function renderSchedule() {
     <p class="muted small">Klikni prazan termin za dodavanje treninga, ili postojeći trening za promjenu/otkazivanje/prijedlog novog termina. Isprekidani rub = nacrt (klijent ga još ne vidi).</p>`;
 
   $('#prev').onclick = () => { S.week = addDays(S.week, -7); render(); };
-  $('#next').onclick = () => { S.week = addDays(S.week, 7); render(); };
+  $('#next').onclick = () => { S.week = addDays(S.week, 7); track('nextWeek'); render(); };
   $('#today').onclick = () => { S.week = weekStart(S.data.now); render(); };
   $('#gen').onclick = guard(async () => {
     const r = await call('/api/week/generate', { method: 'POST', body: { week: S.week } });
     await refresh();
     const real = r.skipped.filter((x) => x.reason !== 'već postoji');
     toast(`Dodano ${r.created} nacrta`);
+    track('generate');
     if (real.length) modal('Preskočeni termini', `<ul>${real.map((x) => `<li><b>${esc(x.client)}</b> ${fmtSlot(x.start)} – ${esc(x.reason)}</li>`).join('')}</ul>`);
   });
   $('#copy').onclick = guard(async () => {
@@ -210,6 +214,7 @@ async function publishFlow() {
     <div class="actions"><button class="primary" id="go">Objavi</button></div>`);
   $('#go', m.el).onclick = guard(async () => {
     await call('/api/week/publish', { method: 'POST', body: { week: S.week } });
+    track('publish');
     await refresh();
     m.close();
     shareWeekModal();
@@ -246,12 +251,13 @@ function addSessionModal(start) {
   f.onsubmit = guard(async (e) => {
     e.preventDefault();
     await call('/api/sessions', { method: 'POST', body: { clientId: f.clientId.value, start: f.start.value, duration: +f.duration.value, note: f.note.value, source: 'extra' } });
-    m.close(); toast('Trening dodan'); refresh();
+    m.close(); toast('Trening dodan'); track('addSession'); refresh();
   });
   $('#recur', m.el).onclick = guard(async () => {
     const s = f.start.value;
     await call('/api/recurring', { method: 'POST', body: { clientId: f.clientId.value, weekday: weekday(s), time: s.slice(11), duration: +f.duration.value } });
     await call('/api/sessions', { method: 'POST', body: { clientId: f.clientId.value, start: s, duration: +f.duration.value, source: 'recurring' } });
+    track('addSession'); track('addRecurring');
     m.close(); toast(`Stalni termin: svaki ${DAYS[weekday(s)].toLowerCase()} u ${s.slice(11)}`); refresh();
   });
 }
@@ -290,14 +296,14 @@ function sessionModal(s) {
   f.onsubmit = guard(async (e) => {
     e.preventDefault();
     await call(`/api/sessions/${s.id}`, { method: 'PATCH', body: { start: f.start.value, duration: +f.duration.value, note: f.note.value, price: +f.price.value } });
-    m.close(); toast('Spremljeno'); refresh();
+    m.close(); toast('Spremljeno'); track('editSession'); refresh();
   });
   $$('[data-st]', m.el).forEach((b) => {
     b.onclick = guard(async () => {
       let reason = '';
       if (b.dataset.st === 'cancelled') { reason = prompt('Razlog (klijent će ga vidjeti, nije obavezno):') ?? null; if (reason === null) return; }
       await call(`/api/sessions/${s.id}`, { method: 'PATCH', body: { status: b.dataset.st, reason } });
-      m.close(); toast(STATUS[b.dataset.st][0]); refresh();
+      m.close(); toast(STATUS[b.dataset.st][0]); track('status'); refresh();
     });
   });
   $('#del', m.el).onclick = guard(async () => {
@@ -326,7 +332,7 @@ async function proposeModal(s) {
     if (!chosen.length) return toast('Odaberi barem jedan termin', 'err');
     const note = $('#note', m.el).value;
     await call('/api/requests', { method: 'POST', body: { sessionId: s.id, slots: chosen, note } });
-    m.close(); toast('Prijedlog poslan'); refresh();
+    m.close(); toast('Prijedlog poslan'); track('propose'); refresh();
     const text = `Bok ${c.name.split(' ')[0]}, možemo li trening ${fmtSlot(s.start)} premjestiti na: ${chosen.map(fmtSlot).join(' / ')}? ${note}\nOdaberi ovdje: ${clientLink(c)}`;
     if (c.phone) modal('Javi klijentu', `<p>Prijedlog je u klijentovoj aplikaciji. Želiš li poslati i poruku?</p><a class="btn primary" target="_blank" rel="noopener" href="${waLink(c.phone, text)}">Pošalji na WhatsApp</a>`);
   });
@@ -374,12 +380,12 @@ function renderRequests() {
     const id = el.dataset.id;
     $$('[data-accept]', el).forEach((b) => { b.onclick = guard(async () => {
       await call(`/api/requests/${id}/resolve`, { method: 'POST', body: { action: 'accept', slot: b.dataset.accept } });
-      toast('Prihvaćeno – klijent je obaviješten'); refresh();
+      toast('Prihvaćeno – klijent je obaviješten'); track('resolveRequest'); refresh();
     }); });
     $('[data-decline]', el)?.addEventListener('click', guard(async () => {
       const message = prompt('Poruka klijentu (nije obavezno):'); if (message === null) return;
       await call(`/api/requests/${id}/resolve`, { method: 'POST', body: { action: 'decline', message } });
-      toast('Odbijeno'); refresh();
+      toast('Odbijeno'); track('resolveRequest'); refresh();
     }));
     $('[data-withdraw]', el)?.addEventListener('click', guard(async () => {
       await call(`/api/requests/${id}/resolve`, { method: 'POST', body: { action: 'withdraw' } });
@@ -443,7 +449,7 @@ function clientModal(c) {
     <p class="muted small">Stalni termini se koriste za „Iz stalnih termina” pri izradi tjednog rasporeda.</p>
 
     <h3 style="margin:20px 0 8px">Pristup i kalendar</h3>
-    <p class="small">Osobni link (bez lozinke): <a href="${clientLink(c)}" target="_blank">${clientLink(c)}</a></p>
+    <p class="small">Osobni link (bez lozinke): <a id="clientLink" href="${clientLink(c)}" target="_blank">${clientLink(c)}</a></p>
     <div class="row">
       <button type="button" id="copyLink">Kopiraj link</button>
       <a class="btn" target="_blank" rel="noopener" href="${waLink(c.phone, `Bok ${c.name.split(' ')[0]}! Ovdje vidiš svoje treninge, možeš zatražiti promjenu i dodati ih u kalendar: ${clientLink(c)}`)}">Pošalji na WhatsApp</a>
@@ -460,7 +466,7 @@ function clientModal(c) {
   f.onsubmit = guard(async (e) => {
     e.preventDefault();
     const body = { name: f.name.value, price: +f.price.value, phone: f.phone.value, email: f.email.value, goal: f.goal.value, wantsExtra: f.wantsExtra.checked };
-    if (isNew) { const nc = await call('/api/clients', { method: 'POST', body }); await refresh(); m.close(); clientModal(S.data.clients.find((x) => x.id === nc.id)); }
+    if (isNew) { const nc = await call('/api/clients', { method: 'POST', body }); track('addClient'); await refresh(); m.close(); clientModal(S.data.clients.find((x) => x.id === nc.id)); }
     else { await call(`/api/clients/${c.id}`, { method: 'PATCH', body }); m.close(); refresh(); }
     toast('Spremljeno');
   });
@@ -471,8 +477,10 @@ function clientModal(c) {
   $('#rf', m.el).onsubmit = guard(async (e) => {
     e.preventDefault();
     await call('/api/recurring', { method: 'POST', body: { clientId: c.id, weekday: +e.target.weekday.value, time: e.target.time.value } });
+    track('addRecurring');
     reopen();
   });
+  $('#clientLink', m.el).onclick = () => track('openClient');
   $('#copyLink', m.el).onclick = () => { navigator.clipboard.writeText(clientLink(c)); toast('Link kopiran'); };
   $('#regen', m.el).onclick = guard(async () => {
     if (!confirm('Stari link i pretplata na kalendar prestat će raditi. Nastaviti?')) return;
@@ -481,7 +489,7 @@ function clientModal(c) {
   $('#pf', m.el).onsubmit = guard(async (e) => {
     e.preventDefault();
     await call('/api/payments', { method: 'POST', body: { clientId: c.id, amount: +e.target.amount.value, note: e.target.note.value } });
-    toast('Uplata evidentirana'); reopen();
+    toast('Uplata evidentirana'); track('payment'); reopen();
   });
 }
 
@@ -496,6 +504,7 @@ async function renderMoney() {
     <div class="bar"><i class="plan" style="width:${Math.min(100, ((earned + planned) / goal) * 100)}%"></i><i style="width:${Math.min(100, (earned / goal) * 100)}%"></i></div></div>`;
   };
   const maxV = Math.max(1, ...x.history.map((h) => h.earned + h.planned + h.lost));
+  track('money');
   const freeSlots = await call(`/api/free?from=${S.data.now.slice(0, 10)}&days=7`);
   const wantsExtra = S.data.clients.filter((c) => c.active && c.wantsExtra);
   $('#view').innerHTML = `
@@ -585,10 +594,16 @@ function renderSettings() {
         <h2 style="margin-top:20px">Tvoj kalendar</h2>
         <p class="small muted">Pretplati se na ovaj link u Google/Apple kalendaru i svi objavljeni treninzi bit će ti na mobitelu.</p>
         <input readonly value="${trainerFeed}" onclick="this.select()">
-        <div class="row" style="margin-top:8px"><a class="btn" href="${trainerFeed.replace(/^https?:/, 'webcal:')}">Apple / iPhone</a>
+        <div class="row" id="trainerCal" style="margin-top:8px"><a class="btn" href="${trainerFeed.replace(/^https?:/, 'webcal:')}">Apple / iPhone</a>
         <a class="btn" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(trainerFeed.replace(/^https?:/, 'webcal:'))}">Google Calendar</a></div>
       </div>
       <div><button class="primary">Spremi postavke</button></div>
+      <div class="card">
+        <h2>Podaci</h2>
+        <p class="small muted">Isprobavaš s demo klijentima? Kad budeš spreman, kreni s pravim podacima – postavke ostaju, demo klijenti i treninzi se brišu.</p>
+        <div class="row"><button type="button" class="danger" id="resetEmpty">Kreni s pravim podacima</button><button type="button" id="resetDemo">Vrati demo podatke</button>
+        <a class="btn ghost" href="/vodic" target="_blank">📖 Priručnik</a></div>
+      </div>
     </form>`;
   const f = $('#f');
   f.onsubmit = guard(async (e) => {
@@ -612,8 +627,19 @@ function renderSettings() {
     };
     if (f.pin.value) body.pin = f.pin.value;
     await call('/api/settings', { method: 'PATCH', body });
-    toast('Postavke spremljene'); refresh();
+    toast('Postavke spremljene'); track('settings'); refresh();
   });
+  $$('#trainerCal a').forEach((a) => a.addEventListener('click', () => track('trainerFeed')));
+  $('#resetDemo').onclick = guard(() => resetData('demo'));
+  $('#resetEmpty').onclick = guard(() => resetData('empty'));
+}
+
+async function resetData(mode) {
+  const msg = mode === 'demo' ? 'Vratiti demo podatke? Sve trenutne promjene se brišu.' : 'Obrisati SVE klijente, treninge, uplate i zahtjeve? Postavke (radno vrijeme, pravila, ciljevi, PIN) ostaju. Ovo se ne može poništiti.';
+  if (!confirm(msg)) return;
+  await call('/api/reset', { method: 'POST', body: { mode } });
+  S.week = null; await load(); render();
+  toast(mode === 'demo' ? 'Demo podaci vraćeni' : 'Spremno za prave klijente – dodaj ih u kartici Klijenti');
 }
 
 // ---------------- start ----------------
