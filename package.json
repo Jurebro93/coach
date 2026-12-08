@@ -1,0 +1,14 @@
+{
+  "name": "coach",
+  "version": "0.1.0",
+  "description": "Tjedni raspored treninga za personalnog trenera i njegove klijente",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "reset": "node scripts/reset.js",
+    "test": "node --test test/*.test.js"
+  }
+}
