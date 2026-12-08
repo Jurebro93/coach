@@ -26,7 +26,7 @@ export const guideActive = () => load().active;
  */
 export const TASKS = [
   { id: 'start', needs: ['start'], where: 'trainer', title: 'Dobrodošao!',
-    text: `Bok Antonio! 👋 Ja sam tvoj vodič kroz <b>Coach</b>. Proći ćemo zajedno sve što aplikacija radi – <b>22 kratka zadatka</b>, otprilike 20–30 minuta.<br><br>
+    text: `Bok Antonio! 👋 Ja sam tvoj vodič kroz <b>Coach</b>. Proći ćemo zajedno sve što aplikacija radi – <b>23 kratka zadatka</b>, otprilike 20–30 minuta. Dok ih ne prođeš, aplikacija se otvara na ovom ekranu.<br><br>
       U aplikaciji su <b>demo klijenti</b> (Ivana, Marko, Luka…) pa slobodno klikaj – ništa ne ide stvarnim ljudima. Na kraju jednim klikom brišeš demo i kreneš s pravim klijentima.`,
     button: 'Krenimo 💪', done: 'Super, idemo!' },
 
@@ -69,7 +69,7 @@ export const TASKS = [
   // --- očima klijenta ---
   { id: 'openClient', needs: ['openClient'], where: 'trainer', tab: 'clients', show: 'tr.click', title: 'Pogledaj aplikaciju očima klijenta',
     text: `Otvori karticu <b>Klijenti</b> i klikni klijenta kojem si upravo poslao prijedlog. U dijelu <b>Pristup i kalendar</b> klikni njegov <b>osobni link</b>.<br><br>
-      To je ono što klijent vidi na mobitelu – bez računa i lozinke. Otvorit će se u novoj kartici, a vodič ide s tobom.`,
+      To je ono što klijent vidi na mobitelu – bez računa i lozinke. Klijenti mogu ući i preko naslovne stranice aplikacije: odaberu svoje ime i vide svoje treninge. Otvorit će se u novoj kartici, a vodič ide s tobom.`,
     done: 'Sad si u ulozi klijenta.' },
   { id: 'c_proposal', needs: ['c_proposal'], where: 'client', show: '.proposal', title: 'Kao klijent: prihvati prijedlog',
     text: `Na vrhu je narančasta kartica s tvojim prijedlogom. Klikni jedan od ponuđenih termina (✓).`,
@@ -107,6 +107,11 @@ export const TASKS = [
   { id: 'trainerFeed', needs: ['trainerFeed'], where: 'trainer', tab: 'settings', show: '#trainerCal', title: 'Tvoj kalendar na mobitelu',
     text: `U Postavkama, dio <b>Tvoj kalendar</b>: klikni <b>Apple / iPhone</b> ili <b>Google Calendar</b>. Svi objavljeni treninzi (s imenima klijenata) bit će ti u kalendaru na mobitelu.`,
     done: 'Sad imaš cijeli raspored u džepu.' },
+  { id: 'feedback', needs: ['feedback'], where: 'trainer', show: '#fbBtn', title: 'Predloži što dodati',
+    text: `Ovo je prva verzija i raste prema tvojim potrebama. Klikni <b>💡 Prijedlog</b> gore desno i napiši što ti fali.<br><br>
+      <b>Primjeri</b> (ovo još <b>ne postoji</b> u aplikaciji – samo ideje):<br>
+      • koji <b>dio tijela</b> je klijent radio (noge, leđa…)<br>• <b>što je radio</b> – vježbe na treningu<br>• upis <b>težina</b> tijekom treninga, da se zapamti napredak<br>• bilješke o <b>problemima s mobilnošću</b> i ozljedama`,
+    done: 'Hvala! Prijedlog je spremljen – po njemu ćemo dodavati nove funkcije.' },
   { id: 'finish', needs: ['finish'], where: 'trainer', title: 'Gotovo! 🏆',
     text: `Prošao si sve funkcije! Tjedni ritam ukratko:<br>
       <b>Vikend:</b> › idući tjedan → ⟳ Iz stalnih termina → doradi → Objavi → WhatsApp.<br>
@@ -117,12 +122,106 @@ export const TASKS = [
 ];
 
 const isDone = (t, st) => t.needs.every((e) => st.done[e]);
+export const guideProgress = () => { const st = load(); return { done: TASKS.filter((t) => isDone(t, st)).length, total: TASKS.length }; };
+export const guideComplete = () => TASKS.every((t) => isDone(t, load()));
+
+let api = null; // { goTab, where, rerender }
+
+/** HTML chata: povijest (sažeta), trenutni zadatak s gumbima. */
+function chatHtml({ full, showAll, where }) {
+  const st = load();
+  const current = TASKS.find((t) => !isDone(t, st));
+  const history = TASKS.filter((t) => isDone(t, st));
+  const visible = full || showAll ? history : history.slice(-1);
+  const otherSide = current && current.where !== where;
+  return `
+    ${!full && history.length > 1 ? `<button class="small ghost gmore" data-g="more">${showAll ? 'Sakrij' : 'Prikaži'} riješene zadatke (${history.length - 1})</button>` : ''}
+    ${visible.map((t) => `<div class="gmsg bot past"><div class="gtitle">✅ ${TASKS.indexOf(t) + 1}. ${t.title}</div></div>
+      <div class="gmsg ok">${t.done}</div>`).join('')}
+    ${current ? `<div class="gmsg bot cur">
+        <div class="gtitle">${TASKS.indexOf(current) + 1}. ${current.title}</div>
+        <div>${current.text}</div>
+        ${otherSide ? `<div class="gnote">${current.where === 'client' ? '👉 Ovaj zadatak radiš na <b>klijentskoj stranici</b> (osobni link klijenta).' : '👉 Ovaj zadatak radiš u <b>trenerskoj aplikaciji</b> – vrati se u tu karticu preglednika.'}</div>` : ''}
+        <div class="gactions">
+          ${current.button ? `<button class="primary small" data-g="do">${current.button}</button>` : ''}
+          ${!otherSide && !current.button ? `<button class="${full ? 'primary' : ''} small" data-g="show">${full ? 'Kreni →' : '📍 Pokaži mi'}</button>` : ''}
+          <button class="small ghost" data-g="skip">Preskoči</button>
+        </div></div>`
+      : `<div class="gmsg ok">Naučio si koristiti aplikaciju! 🏆 <button class="small" data-g="restart">Ponovi vodič</button></div>`}`;
+}
+
+function wire(root, { rerender, onShow }) {
+  const st = load();
+  const current = TASKS.find((t) => !isDone(t, st));
+  root.querySelectorAll('[data-g]').forEach((b) => {
+    b.onclick = () => {
+      const a = b.dataset.g;
+      if (a === 'more') return rerender({ toggleAll: true });
+      if (a === 'restart') { save({ done: {}, open: true, active: true }); return notify(); }
+      if (a === 'show') return onShow(current);
+      if (a === 'do' || a === 'skip') current.needs.forEach(track);
+    };
+  });
+}
+
+function notify() { window.dispatchEvent(new CustomEvent('guide-update')); }
+
+/** Kreni na mjesto gdje se zadatak radi i istakni gumb. */
+function showMe(t, panelRoot) {
+  if (!api) return;
+  if (t.tab) api.goTab(t.tab);
+  else if (api.currentTab?.() === 'learn') api.goTab('schedule');
+  setTimeout(() => {
+    const el = t.show && [...document.querySelectorAll(t.show)].find((x) => x.offsetParent !== null);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'instant', block: 'center' });
+    el.classList.add('gpulse');
+    setTimeout(() => el.classList.remove('gpulse'), 4000);
+    // ako panel prekriva istaknuti element, skloni ga dok korisnik ne napravi zadatak
+    const panel = panelRoot?.querySelector('.guide-panel');
+    if (panel) {
+      const a = el.getBoundingClientRect(), b = panel.getBoundingClientRect();
+      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
+        const s = load(); s.open = false; s.reopen = true; save(s); notify();
+      }
+    }
+  }, 300);
+}
+
+/** Početni ekran „Nauči koristiti aplikaciju” (cijela stranica). */
+export function renderLearn(container) {
+  const { done, total } = guideProgress();
+  const st = load();
+  const complete = done === total;
+  container.innerHTML = `
+    <div class="learn">
+      <div class="learn-head">
+        <div><h1>🎓 Nauči koristiti aplikaciju</h1>
+        <p class="muted">${complete ? 'Prošao si sve zadatke – aplikacija je tvoja!' : `Prođi ${total} kratkih zadataka (20–30 min). Svaki se sam označi kad ga napraviš u aplikaciji. Dok ne prođeš sve, aplikacija se otvara na ovom ekranu.`}</p></div>
+        <div class="learn-score"><b>${done}</b>/${total}</div>
+      </div>
+      <div class="gbar big"><i style="width:${(done / total) * 100}%"></i></div>
+      ${complete ? '<div class="row" style="margin:16px 0"><button class="primary" data-learn="schedule">Otvori raspored →</button><button data-learn="feedback">💡 Predloži što dodati</button></div>' : ''}
+      <div class="learn-grid">
+        <div class="gchat learn-chat">${chatHtml({ full: true, where: 'trainer' })}</div>
+        <div class="card learn-list"><h3>Svi zadaci</h3><ol>
+          ${TASKS.map((t) => `<li class="${isDone(t, st) ? 'done' : ''}">${isDone(t, st) ? '✅' : '⬜'} ${t.title}${t.where === 'client' ? ' <span class="chip">klijent</span>' : ''}</li>`).join('')}
+        </ol><p class="small muted">Pisani priručnik: <a href="/vodic" target="_blank">/vodic</a></p></div>
+      </div>
+    </div>`;
+  const chat = container.querySelector('.learn-chat');
+  chat.scrollTop = chat.scrollHeight;
+  wire(container, { rerender: () => renderLearn(container), onShow: (t) => showMe(t, document.getElementById('guide')) });
+  container.querySelectorAll('[data-learn]').forEach((b) => { b.onclick = () => api?.onLearnAction?.(b.dataset.learn); });
+}
 
 /**
- * Montira chat-panel. opts.where = 'trainer' | 'client'; opts.goTab(tab) za navigaciju.
+ * Montira plutajući chat-panel. where = 'trainer' | 'client'.
+ * goTab(tab), currentTab(), onLearnAction(action) – iz trenerske aplikacije.
  */
-export function mountGuide({ where, goTab }) {
-  if (document.getElementById('guide')) return;
+export function mountGuide({ where, goTab, currentTab, onLearnAction, onProgress }) {
+  api = { where, goTab, currentTab, onLearnAction, onProgress };
+  if (document.getElementById('guide')) return refreshGuide();
   if (!localStorage.getItem(KEY)) {
     if (where !== 'trainer') return; // klijentima se vodič ne prikazuje
     save({ done: {}, open: true, active: true });
@@ -133,75 +232,37 @@ export function mountGuide({ where, goTab }) {
 
   let lastCount = -1;
   let showAll = false;
-  function render(animateDone) {
+  function render(animate) {
     const st = load();
-    if (!st.active) { root.innerHTML = `<button class="guide-fab" id="gOpen">🎓 Vodič</button>`; root.querySelector('#gOpen').onclick = () => { const s = load(); s.active = true; s.open = true; save(s); render(); }; return; }
-    const doneCount = TASKS.filter((t) => isDone(t, st)).length;
-    const current = TASKS.find((t) => !isDone(t, st));
-    const history = TASKS.filter((t) => isDone(t, st));
+    // na početnom ekranu vodiča plutajući panel nije potreban
+    if (currentTab?.() === 'learn') { root.innerHTML = ''; return; }
+    const { done, total } = guideProgress();
+    if (done === total) { root.innerHTML = ''; return; }
     if (!st.open) {
-      root.innerHTML = `<button class="guide-fab" id="gOpen">🎓 Vodič <span class="gprog">${doneCount}/${TASKS.length}</span></button>`;
-      root.querySelector('#gOpen').onclick = () => { const s = load(); s.open = true; save(s); render(); };
-      if (animateDone && doneCount > lastCount && lastCount >= 0) root.querySelector('#gOpen').classList.add('bump');
-      lastCount = doneCount;
+      root.innerHTML = `<button class="guide-fab" data-g="open">🎓 Nauči aplikaciju <span class="gprog">${done}/${total}</span></button>`;
+      root.querySelector('[data-g=open]').onclick = () => { const s = load(); s.open = true; save(s); render(); };
+      if (animate && done > lastCount && lastCount >= 0) root.firstElementChild.classList.add('bump');
+      lastCount = done;
       return;
     }
-    const otherSide = current && current.where !== where;
     root.innerHTML = `<div class="guide-panel" role="complementary" aria-label="Vodič">
-      <header><div><b>🎓 Vodič kroz Coach</b><div class="gbar"><i style="width:${(doneCount / TASKS.length) * 100}%"></i></div></div>
-        <span class="muted small">${doneCount}/${TASKS.length}</span>
-        <button class="icon" id="gMin" title="Smanji">–</button></header>
-      <div class="gchat" id="gChat">
-        ${history.length > 1 ? `<button class="small ghost gmore" id="gMore">${showAll ? 'Sakrij' : 'Prikaži'} riješene zadatke (${history.length - 1})</button>` : ''}
-        ${(showAll ? history : history.slice(-1)).map((t) => `<div class="gmsg bot past"><div class="gtitle">✅ ${t.title}</div></div>
-          <div class="gmsg ok">${t.done}</div>`).join('')}
-        ${current ? `<div class="gmsg bot cur">
-            <div class="gtitle">${TASKS.indexOf(current) + 1}. ${current.title}</div>
-            <div>${current.text}</div>
-            ${otherSide ? `<div class="gnote">${current.where === 'client' ? '👉 Ovaj zadatak radiš na <b>klijentskoj stranici</b> (osobni link klijenta).' : '👉 Ovaj zadatak radiš u <b>trenerskoj aplikaciji</b> – vrati se u tu karticu preglednika.'}</div>` : ''}
-            <div class="gactions">
-              ${current.button ? `<button class="primary small" id="gDo">${current.button}</button>` : ''}
-              ${!otherSide && (current.show || current.tab) ? '<button class="small" id="gShow">📍 Pokaži mi</button>' : ''}
-              <button class="small ghost" id="gSkip">Preskoči</button>
-            </div></div>`
-          : '<div class="gmsg ok">Vodič je završen. 🏆 <button class="small" id="gRestart">Ponovi vodič</button></div>'}
-      </div></div>`;
-    const chat = root.querySelector('#gChat');
+      <header><div><b>🎓 Nauči koristiti aplikaciju</b><div class="gbar"><i style="width:${(done / total) * 100}%"></i></div></div>
+        <span class="muted small">${done}/${total}</span>
+        <button class="icon" data-g="min" title="Smanji">–</button></header>
+      <div class="gchat">${chatHtml({ full: false, showAll, where })}</div></div>`;
+    const chat = root.querySelector('.gchat');
     chat.scrollTop = chat.scrollHeight;
-    root.querySelector('#gMore')?.addEventListener('click', () => { showAll = !showAll; render(); });
-    root.querySelector('#gMin').onclick = () => { const s = load(); s.open = false; save(s); render(); };
-    root.querySelector('#gDo')?.addEventListener('click', () => {
-      if (current.id === 'finish') { track('finish'); const s = load(); s.open = false; save(s); render(); return; }
-      current.needs.forEach(track);
-    });
-    root.querySelector('#gSkip')?.addEventListener('click', () => current.needs.forEach(track));
-    root.querySelector('#gShow')?.addEventListener('click', () => showMe(current));
-    root.querySelector('#gRestart')?.addEventListener('click', () => { save({ done: {}, open: true, active: true }); render(); });
-    lastCount = doneCount;
+    root.querySelector('[data-g=min]').onclick = () => { const s = load(); s.open = false; save(s); render(); };
+    wire(root, { rerender: ({ toggleAll } = {}) => { if (toggleAll) showAll = !showAll; render(); }, onShow: (t) => showMe(t, root) });
+    lastCount = done;
   }
+  refreshGuide = render;
 
-  function showMe(t) {
-    if (t.tab && goTab) goTab(t.tab);
-    setTimeout(() => {
-      const el = t.show && [...document.querySelectorAll(t.show)].find((x) => x.offsetParent !== null);
-      if (!el) return;
-      el.scrollIntoView({ behavior: 'instant', block: 'center' });
-      el.classList.add('gpulse');
-      setTimeout(() => el.classList.remove('gpulse'), 4000);
-      // ako panel prekriva istaknuti element, skloni ga dok korisnik ne napravi zadatak
-      const panel = root.querySelector('.guide-panel');
-      if (panel) {
-        const a = el.getBoundingClientRect(), b = panel.getBoundingClientRect();
-        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
-          const s = load(); s.open = false; s.reopen = true; save(s); render();
-        }
-      }
-    }, 250);
-  }
-
-  window.addEventListener('guide-update', () => render(true));
-  window.addEventListener('storage', (e) => { if (e.key === KEY) render(true); });
+  window.addEventListener('guide-update', () => { render(true); api?.onProgress?.(); });
+  window.addEventListener('storage', (e) => { if (e.key === KEY) { render(true); api?.onProgress?.(); } });
   // svaki klik na WhatsApp link se broji
   document.addEventListener('click', (e) => { if (e.target.closest('a[href^="https://wa.me"]')) track('whatsapp'); }, true);
   render();
 }
+
+export let refreshGuide = () => {};

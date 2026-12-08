@@ -31,11 +31,11 @@
 </head>
 <body>
 <div class="doc">
-  <div class="row noprint"><div class="logo">Coach<span>.</span></div><div class="spacer"></div><a class="btn" href="/">Otvori aplikaciju</a><button onclick="print()">🖨 Ispiši</button></div>
+  <div class="row noprint"><div class="logo">Coach<span>.</span></div><div class="spacer"></div><a class="btn" href="/trener">Otvori aplikaciju</a><button onclick="print()">🖨 Ispiši</button></div>
   <h1>Priručnik za trenera</h1>
   <p class="muted">Kako složiti tjedni raspored, riješiti promjene termina i pratiti zaradu – korak po korak.</p>
 
-  <div class="tip"><b>Najbrže učenje:</b> prijavi se u aplikaciju i klikni <kbd>🎓 Vodič</kbd> dolje desno. Vodič te kroz chat vodi zadatak po zadatak i sam označi svaki zadatak koji napraviš. Ovaj priručnik je isto, samo za čitanje i ispis.</div>
+  <div class="tip"><b>Najbrže učenje:</b> otvori aplikaciju – prvi ekran je <kbd>🎓 Nauči koristiti aplikaciju</kbd>. Vodič te kroz chat vodi zadatak po zadatak i sam označi svaki zadatak koji napraviš. Dok ne prođeš sve, aplikacija se otvara na tom ekranu. Ovaj priručnik je isto, samo za čitanje i ispis.</div>
 
   <ol class="toc">
     <li><a href="#ritam">Tjedni ritam u 1 minuti</a></li>
@@ -51,6 +51,7 @@
     <li><a href="#postavke">Postavke</a></li>
     <li><a href="#klijent">Što vidi klijent (upute za klijente)</a></li>
     <li><a href="#zadaci">Zadaci za vježbu (checklista)</a></li>
+    <li><a href="#prijedlozi">Prijedlozi za nove funkcije</a></li>
     <li><a href="#pitanja">Česta pitanja</a></li>
   </ol>
 
@@ -64,9 +65,11 @@
       <ol><li><b>Zarada i ciljevi</b> – pregled i savjeti</li><li>Klijenti – tko duguje → <b>Evidentiraj uplatu</b></li></ol></div>
   </div>
 
-  <h2 id="prijava">2. Prijava i demo podaci</h2>
+  <h2 id="prijava">2. Ulaz i demo podaci</h2>
   <ul>
-    <li>Otvori adresu aplikacije i upiši svoj <b>PIN</b>. Na mobitelu: u pregledniku <i>Dijeli → Dodaj na početni zaslon</i> pa se otvara kao aplikacija.</li>
+    <li>Na naslovnoj stranici klikni <b>Antonio – trener</b> (izravna adresa: <code>/trener</code>). PIN nije potreban. Na mobitelu: u pregledniku <i>Dijeli → Dodaj na početni zaslon</i> pa se otvara kao aplikacija.</li>
+    <li><b>Klijenti</b> na istoj naslovnoj stranici odaberu svoje ime i vide svoje treninge. Mogu ući i preko osobnog linka.</li>
+    <li>Kad kreneš s pravim klijentima, u <b>Postavkama</b> možeš uključiti <b>zaštitu PIN-om</b>. Tada klijenti ulaze samo preko osobnog linka, a njihova imena se više ne prikazuju na naslovnoj.</li>
     <li>Na početku su u aplikaciji <b>demo klijenti</b> (Ivana, Marko, Petra, Luka…) s 6 tjedana povijesti – za isprobavanje. Njima se ništa stvarno ne šalje.</li>
     <li>Kad si spreman: <b>Postavke → Podaci → Kreni s pravim podacima</b>. Briše demo klijente i treninge, a zadržava tvoje postavke (radno vrijeme, pravila, ciljeve, PIN).</li>
   </ul>
@@ -168,7 +171,7 @@
     <li><b>Neradni dani / godišnji</b>: datumi odvojeni zarezom, npr. <code>2026-12-24, 2026-12-25</code>.</li>
     <li><b>Pravila otkazivanja</b>: do koliko sati prije je besplatno, postotak naplate kasnog otkazivanja i nedolaska, koliko najkasnije klijent može tražiti termin.</li>
     <li><b>Trajanje treninga</b> i <b>korak termina</b> (npr. 60/60 ili 60/30 ako želiš i polusatne početke).</li>
-    <li><b>Lokacija</b> (ide u kalendar), <b>podsjetnik</b>, <b>ciljevi</b>, promjena <b>PIN-a</b>.</li>
+    <li><b>Lokacija</b> (ide u kalendar), <b>podsjetnik</b>, <b>ciljevi</b>, <b>zaštita PIN-om</b> (uključi/isključi) i promjena PIN-a.</li>
     <li><b>Podaci</b>: „Kreni s pravim podacima” ili „Vrati demo podatke”.</li>
   </ul>
 
@@ -177,7 +180,7 @@
   <div class="card">
     <h3 style="margin-top:0">Tvoji treninzi u aplikaciji Coach</h3>
     <ol>
-      <li>Otvori link koji ti je trener poslao (spremi ga u favorite ili na početni zaslon).</li>
+      <li>Otvori adresu aplikacije i odaberi svoje ime (ili otvori osobni link koji ti je trener poslao). Spremi stranicu u favorite ili na početni zaslon.</li>
       <li><b>Dodaj u kalendar</b> → iPhone/Apple ili Google. Treninzi i sve promjene od sada su ti u kalendaru, s podsjetnikom.</li>
       <li><b>Promijeni</b> – odaberi do 3 slobodna termina koji ti odgovaraju. Trener potvrđuje jedan; do tada vrijedi stari termin.</li>
       <li><b>Otkaži</b> – do 24 h prije besplatno, kasnije se naplaćuje prema pravilima (vidiš ih na dnu stranice).</li>
@@ -190,7 +193,17 @@
   <p class="muted">Isti zadaci kao u <kbd>🎓 Vodiču</kbd> u aplikaciji. Kvačice se pamte u ovom pregledniku.</p>
   <div id="tasks"></div>
 
-  <h2 id="pitanja">14. Česta pitanja</h2>
+  <h2 id="prijedlozi">14. Prijedlozi za nove funkcije</h2>
+  <p>Ovo je prva verzija aplikacije. Gore desno klikni <kbd>💡 Prijedlog</kbd> i napiši što ti fali – prijedlozi se spremaju i po njima se dodaju nove funkcije.</p>
+  <p><b>Primjeri ideja</b> (ovo još <b>ne postoji</b> u aplikaciji):</p>
+  <ul>
+    <li>koji <b>dio tijela</b> je klijent radio na treningu (noge, leđa, prsa…),</li>
+    <li><b>što je radio</b> – popis vježbi,</li>
+    <li>upis <b>težina</b> tijekom treninga, da aplikacija zapamti napredak,</li>
+    <li>bilješke o <b>problemima s mobilnošću</b> i ozljedama.</li>
+  </ul>
+
+  <h2 id="pitanja">15. Česta pitanja</h2>
   <h3>Mogu li imati 2 klijenta u istom terminu?</h3>
   <p>Aplikacija ne dopušta preklapanje (trening 1 na 1). Mali grupni treninzi su na popisu za sljedeću verziju.</p>
   <h3>Klijent kaže da ne vidi promjenu u kalendaru.</h3>

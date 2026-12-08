@@ -214,3 +214,30 @@ button.small, .btn.small { padding: 5px 10px; font-size: 13px; }
 main, .client-wrap { padding-bottom: 120px; }
 @media (max-width: 720px) { .guide-panel { right: 8px; bottom: 8px; max-height: 55vh; } }
 .gmore { align-self: center; color: var(--muted); }
+
+/* ---- naslovna ---- */
+.home { max-width: 520px; margin: 0 auto; padding: 8vh 16px 60px; text-align: center; }
+.home h2 { font-size: 16px; color: var(--muted); font-weight: 600; }
+.home-card { display: flex; align-items: center; gap: 14px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 24px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow); }
+.home-card:hover { border-color: var(--accent); }
+.home-ico { font-size: 30px; }
+.home-arrow { margin-left: auto; font-size: 22px; color: var(--accent); }
+.home-clients { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; text-align: left; }
+.home-client { display: flex; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-decoration: none; color: var(--ink); font-weight: 500; }
+.home-client:hover { border-color: var(--accent); }
+
+/* ---- početni ekran vodiča ---- */
+.learn-head { display: flex; align-items: flex-start; gap: 16px; }
+.learn-head > div:first-child { flex: 1; }
+.learn-head h1 { font-size: 26px; margin-bottom: 6px; }
+.learn-score { font-size: 15px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; white-space: nowrap; }
+.learn-score b { font-size: 26px; color: var(--accent); }
+.gbar.big { height: 10px; margin: 14px 0 18px; }
+.learn-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr); gap: 16px; align-items: start; }
+.learn-chat { border: 1px solid var(--line); border-radius: 16px; max-height: 70vh; min-height: 300px; }
+.learn-chat .gmsg { font-size: 15px; max-width: 88%; }
+.learn-list ol { padding-left: 4px; list-style: none; margin: 8px 0; }
+.learn-list li { padding: 4px 0; font-size: 14px; color: var(--ink); }
+.learn-list li.done { color: var(--muted); }
+#fbBtn { white-space: nowrap; }
+@media (max-width: 720px) { .learn-grid { grid-template-columns: 1fr; } .learn-head h1 { font-size: 21px; } #fbBtn { padding: 5px 8px; } }

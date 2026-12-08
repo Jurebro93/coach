@@ -3,7 +3,7 @@ import {
   toMs, addDays, addMinutes, weekday, weekStart, minutesOf, hhmm,
   DAYS, DAYS_SHORT, dmy, fmtSlot, fmtLong, money, pct, STATUS, statusChip, hue,
 } from './common.js';
-import { mountGuide, track } from './guide.js';
+import { mountGuide, track, renderLearn, guideComplete, guideProgress, refreshGuide } from './guide.js';
 
 const S = {
   token: localStorage.getItem('coachToken'),
@@ -41,7 +41,7 @@ function renderLogin() {
 
 // ---------------- okvir ----------------
 const TABS = [
-  ['schedule', 'Raspored'], ['requests', 'Zahtjevi'], ['clients', 'Klijenti'], ['money', 'Zarada i ciljevi'], ['settings', 'Postavke'],
+  ['learn', '🎓 Nauči koristiti aplikaciju'], ['schedule', 'Raspored'], ['requests', 'Zahtjevi'], ['clients', 'Klijenti'], ['money', 'Zarada i ciljevi'], ['settings', 'Postavke'],
 ];
 
 async function load() {
@@ -51,6 +51,8 @@ async function load() {
 
 async function boot() {
   try { await load(); } catch { return; }
+  // početni ekran je „Nauči koristiti aplikaciju” dok trener ne prođe sve zadatke
+  if (!guideComplete()) S.tab = 'learn';
   renderShell();
   render();
 }
@@ -61,25 +63,68 @@ function renderShell() {
       <div class="logo">Coach<span>.</span></div>
       <nav class="tabs">${TABS.map(([k, l]) => `<button data-tab="${k}">${l}<span class="badge hidden" data-badge="${k}"></span></button>`).join('')}</nav>
       <div class="spacer"></div>
+      <button class="small" id="fbBtn" title="Predloži što dodati u aplikaciju">💡 Prijedlog</button>
       <button class="icon" id="bell" title="Obavijesti">🔔<span class="badge hidden" id="bellCount"></span></button>
-      <button class="ghost small" id="logout">Odjava</button>
+      ${S.data.settings.requirePin ? '<button class="ghost small" id="logout">Odjava</button>' : '<a class="btn ghost small" href="/" title="Naslovna: ulaz za trenera i klijente">⇄ Naslovna</a>'}
     </div></div>
     <main id="view"></main>`;
   $$('nav.tabs button').forEach((b) => { b.onclick = () => { S.tab = b.dataset.tab; localStorage.setItem('coachTab', S.tab); render(); }; });
-  $('#logout').onclick = () => { localStorage.removeItem('coachToken'); S.token = null; renderLogin(); };
+  $('#logout')?.addEventListener('click', () => { localStorage.removeItem('coachToken'); S.token = null; renderLogin(); });
   $('#bell').onclick = showNotifications;
-  mountGuide({ where: 'trainer', goTab: (t) => { S.tab = t; localStorage.setItem('coachTab', t); render(); } });
+  $('#fbBtn').onclick = feedbackModal;
+  const goTab = (t) => { S.tab = t; localStorage.setItem('coachTab', t); render(); };
+  mountGuide({
+    where: 'trainer', goTab, currentTab: () => S.tab,
+    onLearnAction: (a) => (a === 'feedback' ? feedbackModal() : goTab(a)),
+    onProgress: () => { if (S.tab === 'learn') render(); else updateLearnLabel(); },
+  });
 }
 
 async function refresh() { await load(); render(); }
 
+function updateLearnLabel() {
+  const { done, total } = guideProgress();
+  const b = $('[data-tab="learn"]');
+  if (b) b.firstChild.textContent = done === total ? '🎓 Vodič' : `🎓 Nauči koristiti aplikaciju (${done}/${total})`;
+}
+
 function render() {
   $$('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
+  updateLearnLabel();
+  refreshGuide();
   const pending = S.data.requests.filter((r) => r.status === 'pending' && r.type !== 'proposal').length;
   const rb = $('[data-badge="requests"]'); rb.textContent = pending; rb.classList.toggle('hidden', !pending);
   const unread = S.data.notifications.filter((n) => !n.read).length;
   $('#bellCount').textContent = unread; $('#bellCount').classList.toggle('hidden', !unread);
-  ({ schedule: renderSchedule, requests: renderRequests, clients: renderClients, money: renderMoney, settings: renderSettings }[S.tab])();
+  ({ learn: () => renderLearn($('#view')), schedule: renderSchedule, requests: renderRequests, clients: renderClients, money: renderMoney, settings: renderSettings }[S.tab])();
+}
+
+// ---------------- prijedlozi ----------------
+const IDEAS = [
+  'Bilježenje koji dio tijela je klijent radio na treningu (noge, leđa, prsa…)',
+  'Popis vježbi koje je klijent radio na treningu',
+  'Upis težina tijekom treninga, da aplikacija zapamti napredak',
+  'Bilješke o problemima s mobilnošću i ozljedama klijenta',
+];
+
+async function feedbackModal() {
+  const m = modal('💡 Što bi trebalo dodati?', `
+    <p class="muted small">Napiši što ti fali ili što bi ti olakšalo posao. Prijedlozi idu izravno onome tko razvija aplikaciju.</p>
+    <p class="small"><b>Primjeri ideja</b> <span class="muted">(ovo još ne postoji u aplikaciji – klikni da dodaš u prijedlog):</span></p>
+    <div class="row" id="ideas" style="margin-bottom:10px">${IDEAS.map((i) => `<button type="button" class="small idea">+ ${esc(i)}</button>`).join('')}</div>
+    <form id="fb"><textarea name="text" rows="5" placeholder="npr. Htio bih nakon treninga upisati koje vježbe smo radili i s kojim težinama…" required></textarea>
+    <div class="actions"><button class="primary">Pošalji prijedlog</button></div></form>
+    <div id="prev"></div>`, { wide: true });
+  const ta = $('textarea', m.el);
+  $$('.idea', m.el).forEach((b) => { b.onclick = () => { ta.value = (ta.value ? ta.value.trimEnd() + '\n' : '') + '• ' + b.textContent.replace(/^\+ /, ''); ta.focus(); }; });
+  $('#fb', m.el).onsubmit = guard(async (e) => {
+    e.preventDefault();
+    await call('/api/feedback', { method: 'POST', body: { text: ta.value } });
+    track('feedback');
+    m.close(); toast('Hvala! Prijedlog je spremljen 💡');
+  });
+  const prev = await call('/api/feedback').catch(() => []);
+  if (prev.length) $('#prev', m.el).innerHTML = `<h3 style="margin:18px 0 6px">Tvoji dosadašnji prijedlozi</h3><ul class="feed">${prev.map((f) => `<li style="white-space:pre-wrap">${esc(f.text)}<time>${fmtSlot(f.createdAt)}</time></li>`).join('')}</ul>`;
 }
 
 function showNotifications() {
@@ -571,6 +616,8 @@ function renderSettings() {
         <div class="row"><label style="flex:1">Trajanje treninga (min)<input name="defaultDuration" type="number" value="${st.defaultDuration}"></label>
         <label style="flex:1">Korak termina (min)<input name="slotStep" type="number" value="${st.slotStep}"></label></div>
         <label>Podsjetnik u kalendaru (min prije)<input name="reminderMinutes" type="number" value="${st.reminderMinutes}"></label>
+        <label class="check"><input type="checkbox" name="requirePin" ${st.requirePin ? 'checked' : ''}> Zaštiti trenerski dio PIN-om</label>
+        <p class="small muted" style="margin-top:-4px">Bez PIN-a svatko s adresom može ući kao trener. Uključi kad kreneš s pravim klijentima. Uz PIN klijenti ulaze samo preko osobnog linka.</p>
         <label>Novi PIN (ostavi prazno za bez promjene)<input name="pin" type="password" inputmode="numeric"></label>
       </div>
       <div class="card">
@@ -625,6 +672,7 @@ function renderSettings() {
       workingHours, blockedDates: f.blocked.value.split(',').map((s) => s.trim()).filter(Boolean),
     };
     if (f.pin.value) body.pin = f.pin.value;
+    body.requirePin = f.requirePin.checked;
     await call('/api/settings', { method: 'PATCH', body });
     toast('Postavke spremljene'); track('settings'); refresh();
   });
@@ -642,5 +690,5 @@ async function resetData(mode) {
 }
 
 // ---------------- start ----------------
-if (S.token) boot(); else renderLogin();
+boot();
 setInterval(() => { if (S.token && !document.querySelector('.modal-bg') && document.visibilityState === 'visible') refresh().catch(() => {}); }, 60000);
