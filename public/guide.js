@@ -26,7 +26,7 @@ export const guideActive = () => load().active;
  */
 export const TASKS = [
   { id: 'start', needs: ['start'], where: 'trainer', title: 'Dobrodošao!',
-    text: `Bok Antonio! 👋 Ja sam tvoj vodič kroz <b>Coach</b>. Proći ćemo zajedno sve što aplikacija radi – <b>27 kratkih zadataka</b>, otprilike 20–30 minuta. Dok ih ne prođeš, aplikacija se otvara na ovom ekranu.<br><br>
+    text: `Bok Antonio! 👋 Ja sam tvoj vodič kroz <b>Coach</b>. Proći ćemo zajedno sve što aplikacija radi – <b>27 kratkih zadataka</b>, otprilike 20–30 minuta. Vodič nije obavezan – aplikaciju možeš slobodno koristiti i bez njega. Panel smanjiš gumbom <b>▾ Smanji</b> ili ga sakriješ s <b>✕</b>, a vratiš ga u kartici <b>🎓 Nauči koristiti aplikaciju</b>.<br><br>
       U aplikaciji su <b>demo klijenti</b> (Ivana, Marko, Luka…) pa slobodno klikaj – ništa ne ide stvarnim ljudima. Na kraju jednim klikom brišeš demo i kreneš s pravim klijentima.`,
     button: 'Krenimo 💪', done: 'Super, idemo!' },
 
@@ -186,6 +186,8 @@ function notify() { window.dispatchEvent(new CustomEvent('guide-update')); }
 /** Kreni na mjesto gdje se zadatak radi i istakni gumb. */
 function showMe(t, panelRoot) {
   if (!api) return;
+  const s0 = load();
+  if (s0.hidden) { s0.hidden = false; s0.open = true; save(s0); notify(); } // „Kreni” vraća skriveni vodič
   if (t.tab) api.goTab(t.tab);
   else if (api.currentTab?.() === 'learn') api.goTab('schedule');
   setTimeout(() => {
@@ -214,11 +216,14 @@ export function renderLearn(container) {
     <div class="learn">
       <div class="learn-head">
         <div><h1>🎓 Nauči koristiti aplikaciju</h1>
-        <p class="muted">${complete ? 'Prošao si sve zadatke – aplikacija je tvoja!' : `Prođi ${total} kratkih zadataka (20–30 min). Svaki se sam označi kad ga napraviš u aplikaciji. Dok ne prođeš sve, aplikacija se otvara na ovom ekranu.`}</p></div>
+        <p class="muted">${complete ? 'Prošao si sve zadatke – aplikacija je tvoja!' : `Prođi ${total} kratkih zadataka (20–30 min). Svaki se sam označi kad ga napraviš u aplikaciji. Vodič nije obavezan – aplikaciju možeš koristiti i bez njega.`}</p></div>
         <div class="learn-score"><b>${done}</b>/${total}</div>
       </div>
       <div class="gbar big"><i style="width:${(done / total) * 100}%"></i></div>
-      ${complete ? '<div class="row" style="margin:16px 0"><button class="primary" data-learn="schedule">Otvori raspored →</button><button data-learn="feedback">💡 Predloži što dodati</button></div>' : ''}
+      <div class="row" style="margin:16px 0">
+        <button class="${complete ? 'primary' : ''}" data-learn="schedule">${complete ? 'Otvori raspored →' : 'Preskoči vodič – idi na raspored →'}</button>
+        ${!complete ? `<button data-gpanel>${st.hidden ? '🎓 Prikaži vodič u kutu ekrana' : '🙈 Sakrij vodič iz kuta ekrana'}</button>` : ''}
+        <button data-learn="feedback">💡 Predloži što dodati</button></div>
       <div class="learn-grid">
         <div class="gchat learn-chat">${chatHtml({ full: true, where: 'trainer' })}</div>
         <div class="card learn-list"><h3>Svi zadaci</h3><ol>
@@ -230,6 +235,8 @@ export function renderLearn(container) {
   chat.scrollTop = chat.scrollHeight;
   wire(container, { rerender: () => renderLearn(container), onShow: (t) => showMe(t, document.getElementById('guide')) });
   container.querySelectorAll('[data-learn]').forEach((b) => { b.onclick = () => api?.onLearnAction?.(b.dataset.learn); });
+  const gp = container.querySelector('[data-gpanel]');
+  if (gp) gp.onclick = () => { const s = load(); s.hidden = !s.hidden; s.open = !s.hidden; save(s); renderLearn(container); notify(); };
 }
 
 /**
@@ -241,7 +248,8 @@ export function mountGuide({ where, goTab, currentTab, onLearnAction, onProgress
   if (document.getElementById('guide')) return refreshGuide();
   if (!localStorage.getItem(KEY)) {
     if (where !== 'trainer') return; // klijentima se vodič ne prikazuje
-    save({ done: {}, open: true, active: true });
+    // na mobitelu vodič kreće smanjen da ne prekriva ekran
+    save({ done: {}, open: window.innerWidth > 720, active: true });
   }
   const root = document.createElement('div');
   root.id = 'guide';
@@ -254,24 +262,32 @@ export function mountGuide({ where, goTab, currentTab, onLearnAction, onProgress
     // na početnom ekranu vodiča plutajući panel nije potreban
     if (currentTab?.() === 'learn') { root.innerHTML = ''; return; }
     const { done, total } = guideProgress();
-    if (done === total) { root.innerHTML = ''; return; }
+    if (done === total || st.hidden) { root.innerHTML = ''; return; }
+    const hide = (e) => {
+      e.stopPropagation();
+      const s = load(); s.hidden = true; s.open = false; s.reopen = false; save(s); render();
+      if (where === 'trainer') import('./common.js').then(({ toast }) => toast('Vodič je skriven – vraćaš ga u kartici 🎓 Nauči koristiti aplikaciju'));
+    };
     if (!st.open) {
-      root.innerHTML = `<button class="guide-fab" data-g="open" title="Otvori vodič">🎓 ${where === 'client' ? 'Vodič' : 'Nauči aplikaciju'} <span class="gprog">${done}/${total}</span> ▴</button>`;
+      root.innerHTML = `<div class="guide-fab-wrap"><button class="guide-fab" data-g="open" title="Otvori vodič">🎓 ${where === 'client' ? 'Vodič' : 'Nauči aplikaciju'} <span class="gprog">${done}/${total}</span> ▴</button><button class="guide-x" data-g="hide" title="Sakrij vodič">✕</button></div>`;
       root.querySelector('[data-g=open]').onclick = () => { const s = load(); s.open = true; save(s); render(); };
-      if (animate && done > lastCount && lastCount >= 0) root.firstElementChild.classList.add('bump');
+      root.querySelector('[data-g=hide]').onclick = hide;
+      if (animate && done > lastCount && lastCount >= 0) root.querySelector('.guide-fab').classList.add('bump');
       lastCount = done;
       return;
     }
     root.innerHTML = `<div class="guide-panel" role="complementary" aria-label="Vodič">
       <header><div><b>🎓 Nauči koristiti aplikaciju</b><div class="gbar"><i style="width:${(done / total) * 100}%"></i></div></div>
         <span class="muted small">${done}/${total}</span>
-        <button class="small ghost" data-g="min" title="Smanji vodič da vidiš cijeli ekran">▾ Smanji</button></header>
+        <button class="small ghost" data-g="min" title="Smanji vodič da vidiš cijeli ekran">▾ Smanji</button>
+        <button class="icon small" data-g="hide" title="Sakrij vodič">✕</button></header>
       <div class="gchat">${chatHtml({ full: false, showAll, where })}</div></div>`;
     const chat = root.querySelector('.gchat');
     chat.scrollTop = chat.scrollHeight;
     const minimize = () => { const s = load(); s.open = false; s.reopen = false; save(s); render(); };
     root.querySelector('[data-g=min]').onclick = (e) => { e.stopPropagation(); minimize(); };
     root.querySelector('.guide-panel header').onclick = minimize; // dodir na zaglavlje također smanjuje
+    root.querySelector('.guide-panel [data-g=hide]').onclick = hide;
     wire(root, { rerender: ({ toggleAll } = {}) => { if (toggleAll) showAll = !showAll; render(); }, onShow: (t) => showMe(t, root) });
     lastCount = done;
   }

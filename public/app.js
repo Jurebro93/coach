@@ -3,7 +3,7 @@ import {
   toMs, addDays, addMinutes, weekday, weekStart, minutesOf, hhmm,
   DAYS, DAYS_SHORT, dmy, fmtSlot, fmtLong, money, pct, STATUS, statusChip, hue,
 } from './common.js';
-import { mountGuide, track, renderLearn, guideComplete, guideProgress, refreshGuide } from './guide.js';
+import { mountGuide, track, renderLearn, guideProgress, refreshGuide } from './guide.js';
 
 // Trener ulazi preko tajnog linka /trener/<token>; token se pamti u pregledniku.
 const linkToken = location.pathname.match(/^\/trener\/([\w-]+)$/)?.[1];
@@ -55,8 +55,8 @@ async function load() {
 
 async function boot() {
   try { await load(); } catch { return; }
-  // početni ekran je „Nauči koristiti aplikaciju” dok trener ne prođe sve zadatke
-  if (!guideComplete()) S.tab = 'learn';
+  // vodič nije obavezan: aplikacija se otvara na zadnjoj kartici (prvi put na rasporedu),
+  // a vodič je mali panel u kutu koji se može smanjiti ili sakriti
   renderShell();
   render();
 }

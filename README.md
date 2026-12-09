@@ -20,9 +20,10 @@ svaki klijent `/c/<token>` i vidi samo svoje treninge. Naslovna `/` je javna web
 (usluge, primjeri aplikacije, anatomija, cijene i paketi, recenzije, lokacija, obrazac za upit) i ne
 otkriva nikakve podatke o klijentima.
 
-Početni ekran trenera je **🎓 Nauči koristiti aplikaciju**: 27 zadataka u obliku chata koji vode kroz sve
-funkcije i sami se označe kad ih napraviš (uključujući zadatke „očima klijenta”). Dok nisu svi gotovi,
-aplikacija se otvara na tom ekranu. Gumb **💡 Prijedlog** sprema ideje trenera za nove funkcije (`GET /api/feedback`).
+Kartica **🎓 Nauči koristiti aplikaciju**: 27 zadataka u obliku chata koji vode kroz sve
+funkcije i sami se označe kad ih napraviš (uključujući zadatke „očima klijenta”).
+Vodič nije obavezan: aplikacija se otvara na rasporedu, a vodič je panel u kutu koji se može
+smanjiti (▾ Smanji) ili sakriti (✕) i vratiti u kartici 🎓. Gumb **💡 Prijedlog** sprema ideje trenera za nove funkcije (`GET /api/feedback`).
 
 ### Objava (Render)
 - `render.yaml` je Blueprint: besplatni web servis + besplatni Postgres (`DATABASE_URL` se spaja automatski).

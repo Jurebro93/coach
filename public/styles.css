@@ -185,7 +185,9 @@ tr.click:hover td { background: #fafbfc; }
 }
 
 /* ---- vodič ---- */
-.guide-fab { position: fixed; right: 18px; bottom: 18px; z-index: 40; background: var(--ink); color: #fff; border: none; border-radius: 999px; padding: 12px 18px; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-weight: 600; }
+.guide-fab-wrap { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: flex; align-items: center; gap: 6px; }
+.guide-x { width: 30px; height: 30px; padding: 0; justify-content: center; border-radius: 999px; background: #fff; color: var(--muted); box-shadow: 0 4px 12px rgba(0,0,0,.15); font-size: 13px; }
+.guide-fab { position: relative; z-index: 40; background: var(--ink); color: #fff; border: none; border-radius: 999px; padding: 12px 18px; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-weight: 600; }
 .guide-fab:hover { border: none; }
 .guide-fab .gprog { background: rgba(255,255,255,.18); border-radius: 999px; padding: 1px 8px; font-size: 12px; margin-left: 4px; }
 .guide-fab.bump { animation: bump .6s ease 2; }
@@ -212,7 +214,7 @@ button.small, .btn.small { padding: 5px 10px; font-size: 13px; }
 .cal-col .free.gpulse { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 @keyframes gp { 50% { outline-color: transparent; } }
 main, .client-wrap { padding-bottom: 120px; }
-@media (max-width: 720px) { .guide-panel { right: 8px; bottom: 8px; max-height: 46vh; } .guide-fab { right: 10px; bottom: 10px; padding: 9px 14px; font-size: 14px; } }
+@media (max-width: 720px) { .guide-panel { right: 8px; bottom: 8px; max-height: 46vh; } .guide-fab-wrap { right: 10px; bottom: 10px; } .guide-fab { padding: 9px 14px; font-size: 14px; } }
 .guide-panel header { cursor: pointer; }
 /* ---- paketi i uplate ---- */
 .pkg-box { background: #f7f8fa; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
