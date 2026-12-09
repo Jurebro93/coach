@@ -95,9 +95,10 @@ Zajednički obrasci u industriji (vidi izvore):
   % za nedolazak), minimalna najava, trajanje, ciljevi, trenerov vlastiti iCal feed.
 
 - **Paketi i naplata**: osobna cijena treninga po klijentu (vrijedi i za zakazane buduće treninge),
-  dan uplate (zadani ili po klijentu), sljedeća uplata (datum + iznos), paketi (N treninga za X €,
-  trajanje) – klijent traži, trener potvrđuje uz prilagodbu cijene ili sam dodjeljuje; treninzi u paketu
-  ne naplaćuju se pojedinačno.
+  dan uplate (zadani ili po klijentu), sljedeća uplata (datum + iznos), paketi = plaćanje unaprijed
+  bez popusta (N × cijena treninga, zadano 30 €) – klijent traži, trener potvrđuje ili sam dodjeljuje;
+  treninzi u paketu ne naplaćuju se ponovno.
+- **🔗 Linkovi klijenata**: svi osobni linkovi na jednom mjestu (kopiraj / WhatsApp / otvori).
 - **Upiti i recenzije**: upiti s web stranice u Zahtjevima („Dodaj kao klijenta”), recenzije klijenata
   se objavljuju tek nakon odobrenja.
 
@@ -116,7 +117,7 @@ Zajednički obrasci u industriji (vidi izvore):
 - **Prijedlozi trenera** – prihvati jedan od ponuđenih termina ili odbij.
 - **Dodatni trening** i „Javi mi kad se oslobodi termin” (dobiva obavijest kad netko otkaže).
 - Mini statistika: treninzi ovaj mjesec, niz dolazaka, stanje računa; pravila otkazivanja.
-- **Uplate i paketi**: cijena treninga, sljedeća uplata, potrošnja paketa, odabir paketa (plati unaprijed i uštedi).
+- **Uplate i paketi**: cijena treninga, sljedeća uplata, potrošnja paketa, odabir paketa (plaćanje unaprijed, bez popusta – svaki trening 30 €).
 - **Recenzija** za stranicu trenera (objavljuje se nakon odobrenja).
 - Vodič (samo kad ga trener isprobava) se može smanjiti gumbom „▾ Smanji”.
 

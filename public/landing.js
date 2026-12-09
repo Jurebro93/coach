@@ -89,7 +89,7 @@ function appExamples(trainer, location) {
 const FEATURES = [
   ['📅', 'Rezerviraj trening', 'Vidiš slobodne termine i zatražiš trening u par klikova – trener potvrđuje.'],
   ['🔁', 'Promijeni ili otkaži', 'Iskrsnulo nešto? Zatraži drugi termin ili otkaži na vrijeme, bez poruka i poziva.'],
-  ['💳', 'Plati unaprijed', 'Paketi treninga uz popust. Uvijek znaš koliko ti je treninga ostalo i kad je sljedeća uplata.'],
+  ['💳', 'Plati unaprijed', 'Plati paket treninga odjednom (cijena ista, 30 € po treningu). Uvijek znaš koliko ti je treninga ostalo i kad je sljedeća uplata.'],
   ['📈', 'Prati svoj napredak', 'Broj treninga ovaj mjesec, niz dolazaka i sve prošle treninge na jednom mjestu.'],
   ['🔔', 'Podsjetnici u kalendaru', 'Treninzi se sami upišu u kalendar tvog mobitela (iPhone ili Google), s podsjetnikom.'],
   ['🔒', 'Samo tvoje', 'Dobiješ osobni link – bez lozinke i registracije. Vidiš samo svoje treninge.'],
@@ -125,7 +125,7 @@ function render() {
         <a class="btn lg" href="#upit" data-ask>Pošalji upit</a>
       </div>
       <div class="lp-trust row">${reviews.length ? `<span><b class="stars">★</b> ${avg.toFixed(1)} · ${reviews.length} ${reviews.length === 1 ? 'recenzija' : 'recenzija'}</span>` : ''}
-        <span>💪 trening 1 na 1</span><span>📱 aplikacija za klijente</span>${L.singlePrice ? `<span>od ${money(L.singlePrice)} / trening</span>` : ''}</div>
+        <span>💪 trening 1 na 1</span><span>📱 aplikacija za klijente</span>${L.singlePrice ? `<span>${money(L.singlePrice)} / trening</span>` : ''}</div>
     </div>
     <div class="lp-hero-art">${phone('Moji treninzi', `
       <h3 style="margin:0 0 10px">Bok, Ana 👋</h3>
@@ -167,13 +167,12 @@ function render() {
     <h2 class="lp-h">Cijene</h2>
     <div class="lp-prices">
       ${L.singlePrice ? `<div class="lp-price"><h3>Pojedinačni trening</h3><div class="lp-amount">${money(L.singlePrice)}</div><p class="muted small">60 min · plaćanje po treningu</p><a class="btn" href="#upit" data-book>Bukiraj trening</a></div>` : ''}
-      ${pkgs.map((p, i) => { const per = p.price / p.sessions; const save = L.singlePrice ? L.singlePrice * p.sessions - p.price : 0; return `
-        <div class="lp-price ${i === Math.min(1, pkgs.length - 1) ? 'best' : ''}">${i === Math.min(1, pkgs.length - 1) ? '<div class="lp-tag">Najpopularnije</div>' : ''}<h3>${esc(p.name)}</h3>
-        <div class="lp-amount">${money(p.price)}</div><p class="muted small">${p.sessions} treninga · ${money(Math.round(per * 100) / 100)} po treningu · vrijedi ${p.validDays} dana</p>
-        ${save > 0 ? `<p class="pos small" style="margin-top:-6px">uštedi ${money(save)}</p>` : ''}
-        <a class="btn ${i === Math.min(1, pkgs.length - 1) ? 'primary' : ''}" href="#upit" data-pkg="${esc(p.name)}">Želim ovaj paket</a></div>`; }).join('')}
+      ${pkgs.map((p) => `
+        <div class="lp-price"><h3>${esc(p.name)}</h3>
+        <div class="lp-amount">${money(p.price)}</div><p class="muted small">${p.sessions} × ${money(p.price / p.sessions)} · plaćeno unaprijed · vrijedi ${p.validDays} dana</p>
+        <a class="btn" href="#upit" data-pkg="${esc(p.name)}">Želim ovaj paket</a></div>`).join('')}
     </div>
-    <p class="small muted" style="text-align:center;margin-top:14px">Plati unaprijed paket i uštedi. Otkazivanje do ${P.rules.lateCancelHours} h prije treninga je besplatno.</p>
+    <p class="small muted" style="text-align:center;margin-top:14px">Svaki trening je ${money(L.singlePrice || 30)} – bez obzira plaćaš li pojedinačno ili paket unaprijed. Otkazivanje do ${P.rules.lateCancelHours} h prije treninga je besplatno.</p>
   </div></section>
 
   <section class="lp-sec" id="recenzije"><div class="lp-in">

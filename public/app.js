@@ -426,9 +426,8 @@ function renderRequests() {
         <h2${leads.length ? ' style="margin-top:24px"' : ''}>Zahtjevi klijenata ${incoming.length + pkReqs.length ? `<span class="badge">${incoming.length + pkReqs.length}</span>` : ''}</h2>
         ${pkReqs.map((p) => { const c = client(p.clientId); return `<div class="req pkreq">
           <div class="row"><span class="dot" style="--h:${hue(c.id)}"></span><b>${esc(c.name)}</b><span class="chip">Paket</span><div class="spacer"></div><span class="meta">${fmtSlot(p.createdAt)}</span></div>
-          <div class="meta" style="margin-top:6px">Želi <b>${pkgLine(p)}</b> (${money(p.price / p.sessions)}/trening umjesto ${money(c.price)})</div>
-          <div class="slots"><input type="number" min="0" data-pkprice value="${p.price}" style="width:100px" title="Cijena paketa"> €
-          <button class="primary" data-pkaccept="${p.id}">✓ Potvrdi paket</button><button class="danger" data-pkdecline="${p.id}">Odbij</button></div></div>`; }).join('')}
+          <div class="meta" style="margin-top:6px">Želi <b>${pkgLine(p)}</b> – plaća unaprijed ${p.sessions} × ${money(p.price / p.sessions)}</div>
+          <div class="slots"><button class="primary" data-pkaccept="${p.id}">✓ Potvrdi paket</button><button class="danger" data-pkdecline="${p.id}">Odbij</button></div></div>`; }).join('')}
         ${incoming.map((r) => card(r, true)).join('') || (pkReqs.length ? '' : '<p class="muted">Nema novih zahtjeva. 🎉</p>')}
         <h2 style="margin-top:24px">Tvoji prijedlozi koji čekaju odgovor</h2>
         ${outgoing.map((r) => card(r, false)).join('') || '<p class="muted">Nema.</p>'}
@@ -488,7 +487,8 @@ async function renderClients() {
   const byId = Object.fromEntries(stats.clients.map((c) => [c.clientId, c]));
   const list = [...S.data.clients].sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
   $('#view').innerHTML = `
-    <div class="toolbar"><h2 style="margin:0">Klijenti</h2><div class="spacer"></div><button class="primary" id="add">+ Novi klijent</button></div>
+    <div class="toolbar"><h2 style="margin:0">Klijenti</h2><div class="spacer"></div><button id="links">🔗 Linkovi klijenata</button><button class="primary" id="add">+ Novi klijent</button></div>
+    <p class="small muted" style="margin-top:-6px">Svaki klijent ima <b>svoj osobni link</b> preko kojeg ulazi u aplikaciju i vidi samo svoje treninge, uplate i napredak – bez lozinke. Pošalji ga jednom (🔗 Linkovi klijenata).</p>
     <div class="card" style="padding:0;overflow-x:auto"><table>
       <thead><tr><th>Ime</th><th>Stalni termini</th><th class="hide-sm">Dolaznost (8 tj.)</th><th class="hide-sm">Otkazivanja</th><th>Cijena / paket</th><th class="hide-sm">Sljedeća uplata</th><th>Stanje</th></tr></thead>
       <tbody>${list.map((c) => {
@@ -505,6 +505,7 @@ async function renderClients() {
         </tr>`;
       }).join('')}</tbody></table></div>`;
   $('#add').onclick = () => clientModal(null);
+  $('#links').onclick = linksModal;
   $$('tr.click').forEach((tr) => { tr.onclick = () => clientModal(S.data.clients.find((c) => c.id === tr.dataset.id)); });
 }
 
@@ -585,6 +586,18 @@ function clientModal(c) {
   });
 }
 
+function linksModal() {
+  const list = S.data.clients.filter((c) => c.active).sort((a, b) => a.name.localeCompare(b.name));
+  const msg = (c) => `Bok ${c.name.split(' ')[0]}! Ovo je tvoj osobni link za treninge – tu vidiš svoje termine, možeš zatražiti promjenu ili otkazati, pratiš uplate i napredak, a treninge dodaš u kalendar mobitela: ${clientLink(c)}`;
+  const m = modal('🔗 Osobni linkovi klijenata', `
+    <p class="small muted">Svaki klijent ulazi u aplikaciju preko <b>svog linka</b> i vidi samo svoje: treninge, zahtjeve, uplate, paket i napredak. Link ne dijeli s drugima; ako ga netko proslijedi, u kartici klijenta klikni „Novi link”.</p>
+    <table class="links"><tbody>${list.map((c) => `<tr><td><span class="dot" style="--h:${hue(c.id)}"></span><b>${esc(c.name)}</b><div class="small muted link-url">${clientLink(c)}</div></td>
+      <td style="text-align:right;white-space:nowrap"><button class="small" data-copy="${c.id}">Kopiraj</button>
+      <a class="btn small" target="_blank" rel="noopener" href="${waLink(c.phone, msg(c))}">WhatsApp</a>
+      <a class="btn small ghost" target="_blank" href="${clientLink(c)}">Otvori</a></td></tr>`).join('') || '<tr><td class="muted">Još nema klijenata.</td></tr>'}</tbody></table>`, { wide: true });
+  $$('[data-copy]', m.el).forEach((b) => { b.onclick = () => { navigator.clipboard.writeText(clientLink(S.data.clients.find((c) => c.id === b.dataset.copy))); toast('Link kopiran'); }; });
+}
+
 // ---------------- paketi i naplata ----------------
 const pkgLine = (p) => `${esc(p.name)} · ${p.sessions} treninga · ${money(p.price)}`;
 
@@ -602,23 +615,20 @@ function billingHtml(c) {
         <div class="small muted">Iskorišteno ${a.used} · zakazano ${a.planned} · <b>preostalo ${a.left}</b> od ${a.sessions} · plaćeno ${money(a.price)} (${money(a.price / a.sessions)}/trening)</div></div>`
       : '<p class="small muted">Klijent plaća po treningu.</p>'}
     ${req ? `<div class="req pkreq"><b>Klijent traži:</b> ${pkgLine(req)}
-        <div class="row" style="margin-top:8px"><input type="number" min="0" data-pkprice value="${req.price}" style="width:110px"> €
-        <button type="button" class="primary" data-pkaccept="${req.id}">✓ Potvrdi paket</button><button type="button" class="danger" data-pkdecline="${req.id}">Odbij</button></div></div>` : ''}
+        <div class="row" style="margin-top:8px"><button type="button" class="primary" data-pkaccept="${req.id}">✓ Potvrdi paket</button><button type="button" class="danger" data-pkdecline="${req.id}">Odbij</button></div></div>` : ''}
     ${tpls.length ? `<form id="pkf" class="row" style="margin-top:8px">
-      <select name="tpl" style="width:auto">${tpls.map((t) => `<option value="${t.id}" data-price="${Math.min(t.price, c.price * t.sessions)}">${esc(t.name)} (${t.sessions}×)</option>`).join('')}</select>
-      <input name="price" type="number" min="0" style="width:100px" title="Cijena paketa za ovog klijenta" value="${Math.min(tpls[0].price, c.price * tpls[0].sessions)}">€
+      <select name="tpl" style="width:auto">${tpls.map((t) => `<option value="${t.id}">${esc(t.name)} – ${t.sessions} × ${money(c.price)} = ${money(t.sessions * c.price)}</option>`).join('')}</select>
       <input name="start" type="date" value="${today}" style="width:auto" title="Početak paketa">
       <button>+ Dodijeli paket</button></form>
-      <p class="small muted">Treninzi unutar paketa ne naplaćuju se pojedinačno. Cijenu paketa možeš prilagoditi ovom klijentu. Pakete uređuješ u Postavkama.</p>` : ''}`;
+      <p class="small muted">Paket je plaćanje unaprijed, bez popusta: broj treninga × cijena treninga. Treninzi iz paketa ne naplaćuju se ponovno. Pakete uređuješ u Postavkama.</p>` : ''}`;
 }
 
 function wireBilling(el, c, after) {
   const pkf = $('#pkf', el);
   if (pkf) {
-    pkf.tpl.onchange = () => { pkf.price.value = pkf.tpl.selectedOptions[0].dataset.price; };
     pkf.onsubmit = guard(async (e) => {
       e.preventDefault();
-      await call(`/api/clients/${c.id}/packages`, { method: 'POST', body: { packageId: pkf.tpl.value, price: +pkf.price.value, start: pkf.start.value } });
+      await call(`/api/clients/${c.id}/packages`, { method: 'POST', body: { packageId: pkf.tpl.value, start: pkf.start.value } });
       toast('Paket dodijeljen – klijent je obaviješten'); track('package'); after();
     });
   }
@@ -627,8 +637,7 @@ function wireBilling(el, c, after) {
 
 function wirePackageButtons(el, after) {
   $$('[data-pkaccept]', el).forEach((b) => { b.onclick = guard(async () => {
-    const price = b.closest('.pkreq').querySelector('[data-pkprice]')?.value;
-    await call(`/api/client-packages/${b.dataset.pkaccept}/resolve`, { method: 'POST', body: { action: 'accept', price: price === undefined ? undefined : +price } });
+    await call(`/api/client-packages/${b.dataset.pkaccept}/resolve`, { method: 'POST', body: { action: 'accept' } });
     toast('Paket potvrđen – klijent je obaviješten'); track('package'); after();
   }); });
   $$('[data-pkdecline]', el).forEach((b) => { b.onclick = guard(async () => {
@@ -738,7 +747,7 @@ function renderSettings() {
       </div>
       <div class="card">
         <h2>Paketi i uplate</h2>
-        <p class="small muted">Paketi = više treninga za manje novca. Klijenti ih vide na svom linku i mogu ih zatražiti; ti potvrđuješ. Prikazuju se i na tvojoj web stranici.</p>
+        <p class="small muted">Paket = više treninga plaćenih unaprijed, <b>bez popusta</b> (broj treninga × cijena treninga). Klijenti ih vide na svom linku i mogu ih zatražiti; ti potvrđuješ. Prikazuju se i na web stranici.</p>
         <div id="pkRows">${(st.packages || []).map(pkRow).join('')}</div>
         <button type="button" class="small" id="pkAdd">+ Dodaj paket</button>
         <label style="margin-top:12px">Zadani dan uplate u mjesecu (za klijente koji plaćaju po treningu)<input name="paymentDay" type="number" min="1" max="28" value="${st.paymentDay || 1}"></label>
@@ -749,7 +758,7 @@ function renderSettings() {
         <label>Naslov<input name="lHeadline" maxlength="120" value="${esc(L_.headline)}"></label>
         <label>O meni<textarea name="lAbout" rows="4" maxlength="1500">${esc(L_.about)}</textarea></label>
         <label>Usluge (jedna po retku: naziv | opis)<textarea name="lServices" rows="5" maxlength="2000">${esc(L_.services.map((x) => `${x.name} | ${x.desc}`).join('\n'))}</textarea></label>
-        <div class="row"><label style="flex:1">Cijena pojedinačnog treninga od (€)<input name="lPrice" type="number" min="0" value="${L_.singlePrice}"></label>
+        <div class="row"><label style="flex:1">Cijena treninga (€)<input name="lPrice" type="number" min="0" value="${L_.singlePrice}"></label>
         <label style="flex:1">Kontakt (mobitel)<input name="lPhone" maxlength="40" value="${esc(L_.phone)}" placeholder="+385…"></label></div>
         <div class="row"><label style="flex:2">Lokacija<input name="lLocation" maxlength="120" value="${esc(L_.location)}"></label>
         <label style="flex:1">Instagram<input name="lInstagram" maxlength="60" value="${esc(L_.instagram)}" placeholder="korisnicko_ime"></label></div>
@@ -798,7 +807,7 @@ function renderSettings() {
       noShowChargePct: +f.noShowChargePct.value, minNoticeHours: +f.minNoticeHours.value,
       goals: { weeklyRevenue: +f.weeklyRevenue.value, monthlyRevenue: +f.monthlyRevenue.value, weeklySessions: +f.weeklySessions.value },
       paymentDay: +f.paymentDay.value,
-      packages: $$('#pkRows .pk-row').map((r) => ({ id: r.dataset.id || undefined, name: $('[data-k=name]', r).value, sessions: +$('[data-k=sessions]', r).value, price: +$('[data-k=price]', r).value, validDays: +$('[data-k=validDays]', r).value })),
+      packages: $$('#pkRows .pk-row').map((r) => ({ id: r.dataset.id || undefined, name: $('[data-k=name]', r).value, sessions: +$('[data-k=sessions]', r).value, validDays: +$('[data-k=validDays]', r).value })),
       landing: {
         headline: f.lHeadline.value, about: f.lAbout.value, singlePrice: +f.lPrice.value, phone: f.lPhone.value, location: f.lLocation.value, instagram: f.lInstagram.value,
         services: f.lServices.value.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const [name, ...rest] = x.split('|'); return { name: name.trim(), desc: rest.join('|').trim() }; }),
@@ -812,7 +821,7 @@ function renderSettings() {
   $$('#trainerCal a').forEach((a) => a.addEventListener('click', () => track('trainerFeed')));
   $('#landingLink').addEventListener('click', () => track('landing'));
   const wirePk = () => $$('#pkRows [data-pkdel]').forEach((b) => { b.onclick = () => b.closest('.pk-row').remove(); });
-  $('#pkAdd').onclick = () => { $('#pkRows').insertAdjacentHTML('beforeend', pkRow({ name: '', sessions: 10, price: '', validDays: 35 })); wirePk(); };
+  $('#pkAdd').onclick = () => { $('#pkRows').insertAdjacentHTML('beforeend', pkRow({ name: '', sessions: 10, price: 0, validDays: 35 })); wirePk(); };
   wirePk();
   $('#resetDemo').onclick = guard(() => resetData('demo'));
   $('#copyMyLink').onclick = () => { navigator.clipboard.writeText($('#myLink').value); toast('Link kopiran'); };
@@ -830,7 +839,7 @@ function pkRow(p) {
   return `<div class="row pk-row" data-id="${p.id || ''}">
     <input data-k="name" placeholder="Naziv" value="${esc(p.name)}" style="flex:2;width:auto">
     <input data-k="sessions" type="number" min="1" value="${p.sessions}" title="Broj treninga" style="width:70px"> ×
-    <input data-k="price" type="number" min="0" value="${p.price}" title="Cijena €" style="width:80px"> €
+    <span class="small muted" style="min-width:60px">${p.price ? `= ${money(p.price)}` : ''}</span>
     <input data-k="validDays" type="number" min="1" value="${p.validDays}" title="Vrijedi dana" style="width:64px"> dana
     <button type="button" class="icon small" data-pkdel title="Ukloni">✕</button></div>`;
 }

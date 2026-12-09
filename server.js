@@ -392,7 +392,10 @@ route('PATCH', '/api/settings', async (req, res, p, b) => {
   if (b.packages) {
     check(Array.isArray(b.packages), 'Neispravni paketi');
     st.packages = b.packages.map((x) => {
-      const pk = { id: x.id || newId(), name: String(x.name || '').trim(), sessions: Number(x.sessions), price: Number(x.price), validDays: Number(x.validDays) || 30 };
+      // bez popusta: cijena paketa = broj treninga × cijena treninga
+      const unit = landingOf(st).singlePrice || 30;
+      const pk = { id: x.id || newId(), name: String(x.name || '').trim(), sessions: Number(x.sessions), validDays: Number(x.validDays) || 30 };
+      pk.price = pk.sessions * unit;
       check(pk.name && pk.sessions > 0 && pk.price >= 0, 'Paket treba naziv, broj treninga i cijenu');
       return pk;
     });
@@ -478,8 +481,8 @@ function clientView(c) {
         // ponuda paketa s cijenom za ovog klijenta
         packages: (st.packages || []).map((t) => {
           const price = L.priceForClient(d, c, t);
-          return { ...t, price, perSession: Math.round((price / t.sessions) * 100) / 100, saving: Math.round((c.price * t.sessions - price) * 100) / 100 };
-        }).filter((t) => t.saving > 0),
+          return { ...t, price, perSession: c.price };
+        }),
       };
     })(),
   };

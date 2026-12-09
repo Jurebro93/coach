@@ -82,7 +82,7 @@ export const TASKS = [
     done: 'Zahtjev je stigao tebi u karticu Zahtjevi.' },
   { id: 'c_billing', needs: ['c_billing'], where: 'client', show: '#billCard', title: 'Kao klijent: uplate i paketi',
     text: `Na kartici <b>Uplate i paketi</b> klijent vidi svoju <b>cijenu treninga</b> i <b>kad mu je sljedeća uplata</b> i koliko. Ako ima paket, vidi koliko mu je treninga ostalo.<br><br>
-      Klikni <b>Paketi – plati unaprijed i uštedi</b> i pogledaj ponudu. <span class="muted">(Ako klijent već čeka potvrdu paketa, gumb se ne prikazuje – tada samo pogledaj karticu i klikni Preskoči.)</span><br><br>
+      Klikni <b>Paketi – plati unaprijed</b> i pogledaj ponudu (bez popusta – samo plaćanje unaprijed). <span class="muted">(Ako klijent već čeka potvrdu paketa, gumb se ne prikazuje – tada samo pogledaj karticu i klikni Preskoči.)</span><br><br>
       <span class="muted">Vodič možeš smanjiti gumbom <b>▾ Smanji</b> da vidiš cijeli ekran.</span>`,
     done: 'Klijent odabere paket, a ti ga potvrđuješ u Zahtjevima.' },
   { id: 'c_cancel', needs: ['c_cancel'], where: 'client', show: '[data-cancel]', title: 'Kao klijent: otkaži trening',
@@ -104,8 +104,8 @@ export const TASKS = [
     text: `U tablici klijenata crveno piše tko <b>duguje</b>. Klikni takvog klijenta (npr. Luka) i u dijelu <b>Plaćanja</b> upiši iznos → <b>Evidentiraj uplatu</b>.`,
     done: 'Stanje je ažurirano. Klijent svoje stanje vidi i na svom linku.' },
   { id: 'package', needs: ['package'], where: 'trainer', tab: 'requests', show: '.pkreq', title: 'Potvrdi paket treninga',
-    text: `Petra je zatražila <b>Paket 8 treninga</b>. U <b>Zahtjevima</b> možeš prilagoditi cijenu (npr. popust baš za nju) i kliknuti <b>✓ Potvrdi paket</b>.<br><br>
-      <span class="muted">Pakete (broj treninga, cijena, trajanje) uređuješ u Postavkama, a paket možeš dodijeliti i sam u kartici klijenta. Tamo mijenjaš i osobnu cijenu treninga i dan uplate za svakog klijenta.</span>`,
+    text: `Petra je zatražila <b>Paket 8 treninga</b>. To je plaćanje unaprijed, bez popusta: 8 × 30 € = 240 €. U <b>Zahtjevima</b> klikni <b>✓ Potvrdi paket</b>.<br><br>
+      <span class="muted">Pakete (broj treninga, trajanje) uređuješ u Postavkama, a paket možeš dodijeliti i sam u kartici klijenta. Tamo mijenjaš i osobnu cijenu treninga i dan uplate za svakog klijenta.</span>`,
     done: 'Paket je aktivan: treninzi se troše iz paketa i ne naplaćuju se pojedinačno. Klijent vidi koliko mu je ostalo.' },
   { id: 'lead', needs: ['lead'], where: 'trainer', tab: 'requests', show: '.lead', title: 'Upit novog klijenta',
     text: `Na tvojoj web stranici potencijalni klijenti šalju <b>upit</b>. Stižu na vrh <b>Zahtjeva</b> (i u 🔔). Ovdje je demo upit od Nikole.<br><br>

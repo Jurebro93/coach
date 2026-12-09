@@ -147,15 +147,14 @@ function billingCard() {
   const a = b.activePackage;
   return `<div class="card" id="billCard"><h3>Uplate i paketi</h3>
     <div class="bill-grid">
-      <div><div class="muted small">Cijena treninga</div><b>${money(b.price)}</b>${a ? ` <span class="muted small">· u paketu ${money(a.price / a.sessions)}</span>` : ''}</div>
+      <div><div class="muted small">Cijena treninga</div><b>${money(b.price)}</b></div>
       ${np ? `<div><div class="muted small">Sljedeća uplata</div><b>${dmyY(np.date)}</b> · <b>${money(np.amount)}</b><div class="small muted">${esc(np.reason)}</div></div>` : ''}
     </div>
     ${a ? `<div class="pkg-box"><b>📦 ${esc(a.name)}</b> <span class="muted small">vrijedi do ${dmyY(a.end)}</span>
       <div class="pkg-meter">${Array.from({ length: a.sessions }, (_, i) => `<i class="${i < a.used ? 'u' : i < a.used + a.planned ? 'p' : ''}"></i>`).join('')}</div>
       <div class="small muted">Iskorišteno ${a.used} · zakazano ${a.planned} · <b>preostalo ${a.left}</b></div></div>` : ''}
     ${b.requested ? `<div class="okbox" style="margin-top:10px">Zatražio/la si <b>${esc(b.requested.name)}</b> (${money(b.requested.price)}) – čeka potvrdu trenera. <button class="small ghost" id="pkWithdraw">Povuci</button></div>` : ''}
-    ${b.packages.length && !b.requested ? `<div class="row" style="margin-top:10px"><button class="primary" id="pkBtn">Paketi – plati unaprijed i uštedi</button>
-      <span class="small muted">već od ${money(Math.min(...b.packages.map((p) => p.perSession)))} po treningu</span></div>` : ''}
+    ${b.packages.length && !b.requested ? `<div class="row" style="margin-top:10px"><button class="primary" id="pkBtn">Paketi – plati unaprijed</button></div>` : ''}
   </div>`;
 }
 
@@ -163,10 +162,10 @@ function packagesModal() {
   track('c_billing');
   const b = D.billing;
   const m = modal('Paketi treninga', `
-    <p class="small muted">Plati više treninga unaprijed i uštedi. ${esc(D.trainer.name)} potvrđuje paket, a uplatu dogovarate kao i do sada. Paket kreće kad ga trener potvrdi${b.activePackage ? ' (nakon što istekne trenutni)' : ''}.</p>
+    <p class="small muted">Plati više treninga odjednom pa ne moraš misliti na svaku uplatu. Cijena je ista – ${money(b.price)} po treningu. ${esc(D.trainer.name)} potvrđuje paket, a uplatu dogovarate kao i do sada. Paket kreće kad ga trener potvrdi${b.activePackage ? ' (nakon što istekne trenutni)' : ''}.</p>
     <div class="pkg-list">${b.packages.map((p) => `<div class="pkg-offer">
       <div><b>${esc(p.name)}</b><div class="small muted">${p.sessions} treninga · vrijedi ${p.validDays} dana</div></div>
-      <div class="pkg-price"><b>${money(p.price)}</b><div class="small">${money(p.perSession)}/trening</div><div class="small pos">uštedi ${money(p.saving)}</div></div>
+      <div class="pkg-price"><b>${money(p.price)}</b><div class="small">${p.sessions} × ${money(p.perSession)}</div></div>
       <button class="primary" data-pk="${p.id}">Odaberi</button></div>`).join('')}</div>`);
   $$('[data-pk]', m.el).forEach((btn) => { btn.onclick = guard(async () => {
     await api(`${base}/packages`, { method: 'POST', body: { packageId: btn.dataset.pk } });
